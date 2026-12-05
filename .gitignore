@@ -1,0 +1,55 @@
+# Environment and credentials
+.env
+.env.*
+!.env.example
+auth.json
+*.pem
+*.key
+
+# PHP dependencies
+/vendor/
+
+# Node dependencies
+/node_modules/
+
+# Laravel generated files
+/public/hot
+/public/storage
+/storage/*.key
+/storage/logs/*.log
+/bootstrap/cache/*.php
+
+# Database backups
+*.sql
+*.sqlite
+*.sqlite3
+*.dump
+
+# IDE configuration
+/.idea/
+/.vscode/
+/.fleet/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
+# Logs and temporary files
+*.log
+*.tmp
+*.bak
+
+# Testing
+.phpunit.result.cache
+.phpunit.cache/
+
+# Development screenshots in project root
+/*.png
+
+# Local development files
+.firebase/
+.vercel/
+.vite/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*

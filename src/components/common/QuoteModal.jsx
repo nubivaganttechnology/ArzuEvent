@@ -1,0 +1,310 @@
+import React, { useState, useEffect } from 'react';
+import { X, ArrowUpRight, CheckCircle2, Sparkles, ShieldCheck, Clock, Compass, MessageCircle } from 'lucide-react';
+import { submitInquiry } from '../../api/client';
+import { useSiteData } from '../../context/SiteDataContext';
+
+export default function QuoteModal({ isOpen, defaultCategory = '', onClose }) {
+  const { companyInfo, services } = useSiteData();
+  const [formData, setFormData] = useState({
+    name: '',
+    email: '',
+    phone: '',
+    eventType: defaultCategory || '',
+    eventDate: '',
+    guestCount: '',
+    venueCity: '',
+    message: ''
+  });
+  const [submitting, setSubmitting] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+
+  useEffect(() => {
+    if (defaultCategory) {
+      setFormData((prev) => ({ ...prev, eventType: defaultCategory }));
+    }
+  }, [defaultCategory]);
+
+  if (!isOpen) return null;
+
+  const handleChange = (e) => {
+    setFormData((prev) => ({ ...prev, [e.target.name]: e.target.value }));
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setSubmitting(true);
+    try {
+      await submitInquiry({
+        ...formData,
+        eventDate: formData.eventDate || 'Flexible / To be decided',
+        guestCount: formData.guestCount || 'Discussed in briefing',
+        budgetRange: 'Custom Proposal'
+      });
+    } catch (err) {
+      console.warn('Quick brief error:', err);
+    }
+    setSubmitting(false);
+    setSubmitted(true);
+  };
+
+  const handleResetAndClose = () => {
+    setSubmitted(false);
+    setFormData({
+      name: '',
+      email: '',
+      phone: '',
+      eventType: '',
+      eventDate: '',
+      guestCount: '',
+      venueCity: '',
+      message: ''
+    });
+    onClose();
+  };
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="quote-modal-title"
+      className="fixed inset-0 z-50 flex items-start md:items-center justify-center p-3 sm:p-6 bg-black/85 backdrop-blur-md animate-fadeIn overflow-y-auto"
+      onClick={handleResetAndClose}
+    >
+      <div
+        className="relative w-full max-w-4xl rounded-3xl overflow-hidden bg-charcoal-950 border border-gold-400/30 shadow-2xl grid grid-cols-1 md:grid-cols-12 my-auto"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Close Button */}
+        <button
+          onClick={handleResetAndClose}
+          aria-label="Close Quote Modal"
+          className="absolute top-3.5 right-3.5 sm:top-4 sm:right-4 z-20 w-10 h-10 rounded-full bg-black/60 hover:bg-gold-500 text-stone-200 hover:text-charcoal-950 border border-white/15 flex items-center justify-center transition-all"
+        >
+          <X className="w-4 h-4" />
+        </button>
+
+        {/* Left Column: Agency Brief Form */}
+        <div className="md:col-span-7 p-6 sm:p-9 bg-charcoal-950 relative z-10">
+          {submitted ? (
+            <div className="py-12 text-center space-y-4 animate-fadeUp">
+              <div className="w-14 h-14 rounded-full bg-emerald-500/15 border border-emerald-400/40 text-emerald-400 flex items-center justify-center mx-auto">
+                <CheckCircle2 className="w-7 h-7" />
+              </div>
+              <h3 className="font-serif text-2xl sm:text-3xl font-bold text-white">
+                Brief Received with Honor
+              </h3>
+              <p className="text-sm text-stone-300 max-w-sm mx-auto leading-relaxed">
+                Thank you, <span className="text-gold-300 font-semibold">{formData.name}</span>. Our senior production director will review your brief and reach out on <span className="text-gold-300 font-semibold">{formData.phone}</span> within 24 hours.
+              </p>
+              <button
+                onClick={handleResetAndClose}
+                className="mt-4 px-7 py-2.5 rounded-full bg-gradient-to-r from-gold-300 to-gold-400 text-charcoal-950 font-bold text-xs uppercase tracking-wider hover:brightness-110 transition"
+              >
+                Done
+              </button>
+            </div>
+          ) : (
+            <>
+              <div className="mb-6">
+                <span className="inline-flex items-center gap-1.5 text-[10px] uppercase tracking-[0.25em] text-gold-300 font-bold mb-2">
+                  <Sparkles className="w-3.5 h-3.5 text-gold-400" />
+                  <span>{companyInfo.name} • Direct Desk</span>
+                </span>
+                <h2 id="quote-modal-title" className="font-serif text-2xl sm:text-4xl font-bold text-white leading-tight">
+                  Check Availability &amp; Pricing
+                </h2>
+                <p className="text-xs sm:text-sm text-stone-300 mt-1.5">
+                  Share your event date, guest scale, and vision for instant availability &amp; a transparent itemized quote.
+                </p>
+              </div>
+
+              <form onSubmit={handleSubmit} className="space-y-3.5">
+                <div>
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-stone-300 mb-1">
+                    Your Name *
+                  </label>
+                  <input
+                    type="text"
+                    name="name"
+                    required
+                    value={formData.name}
+                    onChange={handleChange}
+                    placeholder="e.g. Vikram Singhania"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-charcoal-900 border border-stone-700/80 focus:border-gold-400 focus:outline-none text-white text-base sm:text-sm placeholder:text-stone-500 transition-colors"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <div>
+                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-stone-300 mb-1">
+                      Your Email *
+                    </label>
+                    <input
+                      type="email"
+                      name="email"
+                      required
+                      value={formData.email}
+                      onChange={handleChange}
+                      placeholder="name@company.com"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-charcoal-900 border border-stone-700/80 focus:border-gold-400 focus:outline-none text-white text-base sm:text-sm placeholder:text-stone-500 transition-colors"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-stone-300 mb-1">
+                      Contact Number *
+                    </label>
+                    <input
+                      type="tel"
+                      name="phone"
+                      required
+                      value={formData.phone}
+                      onChange={handleChange}
+                      placeholder="+91 70633 76801"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-charcoal-900 border border-stone-700/80 focus:border-gold-400 focus:outline-none text-white text-base sm:text-sm placeholder:text-stone-500 transition-colors"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <div>
+                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-stone-300 mb-1">
+                      Event Discipline *
+                    </label>
+                    <select
+                      name="eventType"
+                      required
+                      value={formData.eventType}
+                      onChange={handleChange}
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-charcoal-900 border border-stone-700/80 focus:border-gold-400 focus:outline-none text-white text-base sm:text-sm transition-colors"
+                    >
+                      <option value="">Select Event Service</option>
+                      {services.map((s) => (
+                        <option key={s.id} value={s.quoteKey || s.id}>
+                          {s.title}
+                        </option>
+                      ))}
+                      <option value="other">Other Custom Event</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-stone-300 mb-1">
+                      City / Preferred Venue
+                    </label>
+                    <input
+                      type="text"
+                      name="venueCity"
+                      value={formData.venueCity}
+                      onChange={handleChange}
+                      placeholder="e.g. Kolkata, Udaipur, Goa"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-charcoal-900 border border-stone-700/80 focus:border-gold-400 focus:outline-none text-white text-base sm:text-sm placeholder:text-stone-500 transition-colors"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <div>
+                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-stone-300 mb-1">
+                      Function Date
+                    </label>
+                    <input
+                      type="date"
+                      name="eventDate"
+                      value={formData.eventDate}
+                      onChange={handleChange}
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-charcoal-900 border border-stone-700/80 focus:border-gold-400 focus:outline-none text-white text-base sm:text-sm transition-colors"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-stone-300 mb-1">
+                      Estimated Guests
+                    </label>
+                    <select
+                      name="guestCount"
+                      value={formData.guestCount}
+                      onChange={handleChange}
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-charcoal-900 border border-stone-700/80 focus:border-gold-400 focus:outline-none text-white text-base sm:text-sm transition-colors"
+                    >
+                      <option value="">Select Guest Count</option>
+                      <option value="under-100">Under 100 Guests</option>
+                      <option value="100-249">100 – 249 Guests</option>
+                      <option value="250-499">250 – 499 Guests</option>
+                      <option value="500-plus">500+ Guests</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-stone-300 mb-1">
+                    Your Brief
+                  </label>
+                  <textarea
+                    rows={2}
+                    name="message"
+                    value={formData.message}
+                    onChange={handleChange}
+                    placeholder="Share venue ideas, celebration theme, or key requirements..."
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-charcoal-900 border border-stone-700/80 focus:border-gold-400 focus:outline-none text-white text-base sm:text-sm resize-none placeholder:text-stone-500 transition-colors"
+                  />
+                </div>
+
+                <div className="flex flex-col sm:flex-row gap-2.5 pt-1">
+                  <button
+                    type="submit"
+                    disabled={submitting}
+                    className="flex-1 py-3 rounded-xl bg-gradient-to-r from-champagne-200 via-gold-300 to-gold-400 hover:brightness-105 text-charcoal-950 font-bold text-xs uppercase tracking-widest transition-all shadow-lg flex items-center justify-center gap-2"
+                  >
+                    <span>{submitting ? 'Checking...' : 'Check Availability & Prices'}</span>
+                    <ArrowUpRight className="w-4 h-4" />
+                  </button>
+                  <a
+                    href={`https://wa.me/${companyInfo.whatsapp}?text=${encodeURIComponent('Hello ARZU EVENT! I would like to check availability and pricing for my upcoming event.')}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-4 py-3 rounded-xl bg-emerald-600/90 hover:bg-emerald-500 text-white font-bold text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-1.5"
+                  >
+                    <MessageCircle className="w-4 h-4" />
+                    <span>WhatsApp</span>
+                  </a>
+                </div>
+              </form>
+            </>
+          )}
+        </div>
+
+        {/* Right Column: Theatrical Stage Backdrop (Craftworld visual polish) */}
+        <div className="hidden md:flex md:col-span-5 relative flex-col justify-end p-8 bg-charcoal-900 overflow-hidden">
+          <img
+            src="https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3?auto=format&fit=crop&w=1000&q=85"
+            alt="Stage Production & Lighting"
+            className="absolute inset-0 w-full h-full object-cover opacity-80"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-charcoal-950 via-charcoal-950/65 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-r from-charcoal-950 via-transparent to-transparent" />
+
+          <div className="relative z-10 space-y-4">
+            <span className="inline-block px-3 py-1 rounded-full bg-black/60 backdrop-blur-md border border-gold-400/40 text-gold-300 text-[10px] font-bold uppercase tracking-widest">
+              Production Guarantee
+            </span>
+            <h4 className="font-serif text-xl font-bold text-white leading-snug">
+              Crafted with Architectural Precision &amp; Royal Warmth
+            </h4>
+            <div className="space-y-2.5 text-xs text-stone-200">
+              <div className="flex items-center gap-2.5">
+                <Clock className="w-4 h-4 text-gold-300 shrink-0" />
+                <span>Senior Director callback within 24 hours</span>
+              </div>
+              <div className="flex items-center gap-2.5">
+                <Compass className="w-4 h-4 text-gold-300 shrink-0" />
+                <span>3D spatial stage &amp; decor concept renders</span>
+              </div>
+              <div className="flex items-center gap-2.5">
+                <ShieldCheck className="w-4 h-4 text-gold-300 shrink-0" />
+                <span>In-house AV, trussing &amp; dual-backup power</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
