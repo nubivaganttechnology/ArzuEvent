@@ -1,5 +1,5 @@
 <?php
-$pageTitle = 'Manage Portfolio Projects';
+$pageTitle = 'Manage Gallery Projects';
 require_once __DIR__ . '/header.php';
 
 // Handle deletion
@@ -47,7 +47,7 @@ $projects = $stmt->fetchAll();
 
 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
   <div>
-    <h1 class="font-serif text-2xl font-bold text-slate-900">Portfolio Management</h1>
+    <h1 class="font-serif text-2xl font-bold text-slate-900">Gallery Management</h1>
     <p class="text-xs text-slate-500 mt-1">Manage showcased events, client company associations, photo galleries, and YouTube teaser links.</p>
   </div>
   <a href="portfolio-add.php" class="px-5 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs uppercase tracking-wider transition shadow-sm flex items-center gap-2 self-start sm:self-auto">

@@ -12,6 +12,22 @@ function serveSeoSpaHtml(string $distHtmlPath, string $uri): void
         $normalized = '/';
     }
 
+    $companyLogo = '/assets/logo.jpg';
+    try {
+        require_once __DIR__ . '/api/config.php';
+        require_once __DIR__ . '/api/db.php';
+        $pdo = getDbConnection();
+        $rawCompany = $pdo->query("SELECT content_value FROM website_content WHERE content_key = 'company_info'")->fetchColumn();
+        if ($rawCompany) {
+            $companyData = json_decode($rawCompany, true);
+            if (!empty($companyData['logo']) && is_string($companyData['logo'])) {
+                $companyLogo = $companyData['logo'];
+            }
+        }
+    } catch (Throwable $e) {
+        // Fallback silently to default static logo if DB read fails
+    }
+
     $routes = [
         '/' => [
             'title' => 'ARZU EVENT | Luxury Weddings & Corporate Events',
@@ -62,7 +78,7 @@ function serveSeoSpaHtml(string $distHtmlPath, string $uri): void
             'status' => 200,
         ],
         '/gallery' => [
-            'title' => 'Event Portfolio & Gallery | ARZU EVENT',
+            'title' => 'Event Gallery | ARZU EVENT',
             'description' => "Browse ARZU EVENT's curated portfolio of royal destination weddings in Udaipur & Jaipur, global corporate summits, 4K film teasers, and client reviews.",
             'canonical' => 'https://arzuevent.com/gallery',
             'image' => 'https://arzuevent.com/assets/hero-baraat.jpg',
@@ -78,8 +94,8 @@ function serveSeoSpaHtml(string $distHtmlPath, string $uri): void
             'status' => 200,
         ],
         '/about' => [
-            'title' => 'About ARZU EVENT | Luxury Event Production House',
-            'description' => 'Discover ARZU EVENT: 12+ years and 650+ signature weddings and corporate celebrations across India.',
+            'title' => 'About Arzu Event | Established 2016 • Kolkata & Pan India',
+            'description' => 'Turning Dreams into Experiences. Established in 2016 in Kolkata by Alauddin Sk & Sabana Azmi, Arzu Event delivers weddings, destination weddings & corporate events across India.',
             'canonical' => 'https://arzuevent.com/about',
             'image' => 'https://arzuevent.com/assets/hero-pataka.jpg',
             'robots' => 'index, follow',
@@ -144,10 +160,14 @@ function serveSeoSpaHtml(string $distHtmlPath, string $uri): void
         $eImage = htmlspecialchars($meta['image'], ENT_QUOTES, 'UTF-8');
         $eRobots = htmlspecialchars($meta['robots'], ENT_QUOTES, 'UTF-8');
 
+        $eLogo = htmlspecialchars($companyLogo, ENT_QUOTES, 'UTF-8');
+
         $html = preg_replace('/<title>.*?<\/title>/s', "<title>{$eTitle}</title>", $html, 1);
         $html = preg_replace('/<meta name="description" content="[^"]*"\s*\/?>/', "<meta name=\"description\" content=\"{$eDesc}\" />", $html, 1);
         $html = preg_replace('/<meta name="robots" content="[^"]*"\s*\/?>/', "<meta name=\"robots\" content=\"{$eRobots}\" />", $html, 1);
         $html = preg_replace('/<link rel="canonical" href="[^"]*"\s*\/?>/', "<link rel=\"canonical\" href=\"{$eCanonical}\" />", $html, 1);
+        $html = preg_replace('/<link rel="icon"[^>]*\/?>/', "<link rel=\"icon\" href=\"{$eLogo}\" />", $html, 1);
+        $html = preg_replace('/<link rel="apple-touch-icon"[^>]*\/?>/', "<link rel=\"apple-touch-icon\" href=\"{$eLogo}\" />", $html, 1);
         $html = preg_replace('/<meta property="og:title" content="[^"]*"\s*\/?>/', "<meta property=\"og:title\" content=\"{$eTitle}\" />", $html, 1);
         $html = preg_replace('/<meta property="og:description" content="[^"]*"\s*\/?>/', "<meta property=\"og:description\" content=\"{$eDesc}\" />", $html, 1);
         $html = preg_replace('/<meta property="og:url" content="[^"]*"\s*\/?>/', "<meta property=\"og:url\" content=\"{$eCanonical}\" />", $html, 1);

@@ -3,6 +3,7 @@ import { useSearchParams, Link } from 'react-router-dom';
 import { Sparkles, MapPin, Phone, Mail, Send, CheckCircle2, ShieldCheck, MessageSquare, ExternalLink } from 'lucide-react';
 import { useSiteData } from '../context/SiteDataContext';
 import { submitInquiry } from '../api/client';
+import JourneyBridge from '../components/common/JourneyBridge';
 import SEOHead from '../components/common/SEOHead';
 
 export default function ContactPage() {
@@ -25,6 +26,7 @@ export default function ContactPage() {
 
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState('');
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -33,19 +35,24 @@ export default function ContactPage() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setSubmitting(true);
+    setSubmitError('');
 
     try {
-      await submitInquiry(formData);
+      const res = await submitInquiry(formData);
+      if (res && res.success) {
+        setSubmitted(true);
+      } else {
+        setSubmitError(res?.message || 'Could not submit inquiry. Please verify fields or call us directly.');
+      }
     } catch (err) {
-      console.warn('Inquiry submit:', err);
+      setSubmitError('Unable to reach server. Please call or WhatsApp us directly.');
     }
 
     setSubmitting(false);
-    setSubmitted(true);
   };
 
   return (
-    <div className="pt-20 sm:pt-24 pb-16 bg-ivory-100">
+    <div className="pt-20 sm:pt-24 bg-ivory-100 overflow-x-hidden">
       <SEOHead
         title="Contact & Consultation | ARZU EVENT Kolkata"
         description="Book a consultation with ARZU EVENT in Ultodanga, Bidhannagar, Kolkata 700067. Call 7063376801 or 7908604826 for luxury weddings and corporate events."
@@ -59,19 +66,80 @@ export default function ContactPage() {
         }}
       />
       
-      {/* 1. HERO HEADER */}
-      <section className="relative py-12 sm:py-16 text-center">
-        <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full border border-gold-400/50 bg-white shadow-sm mb-4">
-            <Sparkles className="w-3.5 h-3.5 text-gold-700" />
-            <span className="text-[11px] uppercase tracking-[0.25em] text-gold-800 font-bold">Let’s Begin The Story</span>
+      {/* 1. LUXURY EDITORIAL HERO & INSTANT CHANNELS FOR BUSY VISITORS */}
+      <section className="relative py-14 sm:py-20 overflow-hidden bg-gradient-to-b from-sky-100/75 via-ivory-100 to-white border-b border-blue-200/70 mb-12 text-center">
+        <div className="absolute inset-0 bg-editorial-grid opacity-65 pointer-events-none" />
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-blue-200 bg-white shadow-sm mb-5">
+            <Sparkles className="w-3.5 h-3.5 text-blue-600" />
+            <span className="text-[11px] uppercase tracking-[0.25em] text-blue-700 font-bold">Let’s Begin The Story</span>
           </div>
-          <h1 className="font-serif text-3xl sm:text-5xl font-bold text-charcoal-950 mb-3">
-            Request a Bespoke Consultation
+          <h1 className="font-serif text-3xl sm:text-5xl lg:text-6xl font-bold text-charcoal-950 mb-4">
+            Request a <span className="gold-gradient-text italic">Bespoke Consultation</span>
           </h1>
-          <p className="text-charcoal-800 text-sm sm:text-base max-w-xl mx-auto font-normal leading-relaxed">
-            Share your envisioned date, guest count, and theme. Our senior directors will review your requirements and reach out within 24 hours.
+          <p className="text-charcoal-800 text-sm sm:text-base max-w-2xl mx-auto font-normal leading-relaxed mb-7">
+            Share your envisioned date, guest count, and theme — or connect immediately by call or WhatsApp. Our senior directors review every request within 24 hours.
           </p>
+
+          {/* Fast Connect Strip for Busy Hosts */}
+          <div className="grid grid-cols-2 sm:inline-flex flex-wrap items-center justify-center gap-2.5 bg-white/95 backdrop-blur-sm border border-blue-200 rounded-2xl p-3 sm:px-5 shadow-md w-full sm:w-auto max-w-md sm:max-w-none mx-auto">
+            <a
+              href={`tel:${companyInfo.phone.replace(/\s+/g, '')}`}
+              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold uppercase tracking-wider transition-colors"
+            >
+              <Phone className="w-3.5 h-3.5" />
+              <span>Call Direct</span>
+            </a>
+            <a
+              href={`https://wa.me/${companyInfo.whatsapp}?text=${encodeURIComponent("Hello ARZU EVENT! I would like to inquire about event management services.")}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold uppercase tracking-wider transition-colors"
+            >
+              <MessageSquare className="w-3.5 h-3.5" />
+              <span>WhatsApp</span>
+            </a>
+            <span className="col-span-2 sm:col-span-1 text-[11px] text-charcoal-700 font-semibold px-2 pt-0.5 sm:pt-0">
+              {companyInfo.phone} • Kolkata HQ &amp; Pan India
+            </span>
+          </div>
+
+          {/* Mobile Quick Jumps */}
+          <div className="mt-4 flex lg:hidden flex-wrap items-center justify-center gap-2">
+            <a
+              href="#inquiry-form"
+              className="px-3.5 py-1.5 rounded-full bg-white border border-blue-200 text-[11px] font-bold text-blue-800 shadow-xs"
+            >
+              Fill 1-Min Form ↓
+            </a>
+            <a
+              href="#office-location"
+              className="px-3.5 py-1.5 rounded-full bg-white border border-blue-200 text-[11px] font-bold text-blue-800 shadow-xs"
+            >
+              Office Address &amp; Map ↓
+            </a>
+          </div>
+        </div>
+      </section>
+
+      {/* 1.5 QUICK 3-STEP EXPECTATION BAR */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-8 sm:mb-10">
+        <div className="flex overflow-x-auto no-scrollbar snap-x gap-3 -mx-4 px-4 pb-1 md:mx-0 md:px-0 md:pb-0 md:grid md:grid-cols-3 md:gap-4">
+          {[
+            { step: '01', title: '1-Minute Brief', desc: 'Share event type, tentative date & city below.' },
+            { step: '02', title: '24-Hour Director Call', desc: 'Alauddin Sk or senior planner connects to align vision.' },
+            { step: '03', title: 'Concept & Itemized Quote', desc: 'Clear budget breakdown with zero hidden fees.' }
+          ].map((s) => (
+            <div key={s.step} className="w-[78%] max-w-[290px] shrink-0 snap-start md:w-auto md:max-w-none bg-white rounded-2xl p-4 sm:p-5 border border-blue-200/80 shadow-xs flex items-center gap-3.5 sm:gap-4">
+              <div className="w-10 h-10 rounded-xl bg-sky-50 border border-blue-200 font-serif font-bold text-blue-700 flex items-center justify-center shrink-0">
+                {s.step}
+              </div>
+              <div>
+                <h2 className="font-serif text-sm sm:text-base font-bold text-charcoal-950">{s.title}</h2>
+                <p className="text-xs text-charcoal-600">{s.desc}</p>
+              </div>
+            </div>
+          ))}
         </div>
       </section>
 
@@ -80,7 +148,7 @@ export default function ContactPage() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 sm:gap-10 items-start">
           
           {/* Left Column: The Inquiry Form */}
-          <div className="lg:col-span-7 luxury-card rounded-3xl p-6 sm:p-10 border border-champagne-300 shadow-xl relative bg-white">
+          <div id="inquiry-form" className="scroll-mt-24 lg:col-span-7 min-w-0 luxury-card rounded-3xl p-5 sm:p-10 border border-champagne-300 shadow-xl relative bg-white">
             
             {submitted ? (
               <div className="text-center py-12 space-y-4 animate-fadeIn">
@@ -293,16 +361,22 @@ export default function ContactPage() {
                   ></textarea>
                 </div>
 
+                {submitError && (
+                  <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-xs font-semibold text-red-700">
+                    {submitError}
+                  </div>
+                )}
+
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="w-full py-3.5 rounded-full bg-charcoal-900 hover:bg-gold-700 text-white font-bold text-xs uppercase tracking-wider transition-all shadow-md hover:shadow-lg flex items-center justify-center gap-2"
+                  className="w-full py-3.5 rounded-full bg-gradient-to-r from-blue-600 to-sky-500 hover:from-blue-700 hover:to-sky-600 text-white font-bold text-xs uppercase tracking-wider transition-all shadow-md hover:shadow-lg flex items-center justify-center gap-2"
                 >
                   {submitting ? (
                     <span>Registering Consultation Request...</span>
                   ) : (
                     <>
-                      <Send className="w-4 h-4 text-gold-400" />
+                      <Send className="w-4 h-4 text-white" />
                       <span>Submit Event Inquiry</span>
                     </>
                   )}
@@ -326,7 +400,7 @@ export default function ContactPage() {
           </div>
 
           {/* Right Column: Contact Cards & Exact Google Maps Pin */}
-          <div className="lg:col-span-5 space-y-5">
+          <div id="office-location" className="scroll-mt-24 lg:col-span-5 min-w-0 space-y-5">
             
             <div className="luxury-card rounded-3xl p-6 sm:p-7 border border-champagne-300 space-y-5 bg-white shadow-md">
               <h2 className="font-serif text-xl sm:text-2xl font-bold text-charcoal-950 mb-1">Direct Concierge</h2>
@@ -335,8 +409,8 @@ export default function ContactPage() {
               </p>
 
               <div className="space-y-3 pt-1">
-                <div className="flex items-center gap-3.5 p-3.5 rounded-2xl bg-ivory-50 border border-champagne-200 hover:border-gold-400 transition-colors group">
-                  <div className="w-9 h-9 rounded-xl bg-gold-100 flex items-center justify-center text-gold-800 group-hover:bg-charcoal-900 group-hover:text-gold-300 transition-colors shrink-0">
+                <div className="flex items-center gap-3.5 p-3.5 rounded-2xl bg-sky-50/50 border border-blue-100 hover:border-blue-400 transition-colors group">
+                  <div className="w-9 h-9 rounded-xl bg-sky-100 flex items-center justify-center text-blue-700 group-hover:bg-blue-600 group-hover:text-white transition-colors shrink-0">
                     <Phone className="w-4 h-4" />
                   </div>
                   <div className="min-w-0">
@@ -374,9 +448,9 @@ export default function ContactPage() {
 
                 <a
                   href={`mailto:${companyInfo.email}`}
-                  className="flex items-center gap-3.5 p-3.5 rounded-2xl bg-ivory-50 border border-champagne-200 hover:border-gold-400 transition-colors group"
+                  className="flex items-center gap-3.5 p-3.5 rounded-2xl bg-sky-50/50 border border-blue-100 hover:border-blue-400 transition-colors group"
                 >
-                  <div className="w-9 h-9 rounded-xl bg-gold-100 flex items-center justify-center text-gold-800 group-hover:bg-charcoal-900 group-hover:text-gold-300 transition-colors shrink-0">
+                  <div className="w-9 h-9 rounded-xl bg-sky-100 flex items-center justify-center text-blue-700 group-hover:bg-blue-600 group-hover:text-white transition-colors shrink-0">
                     <Mail className="w-4 h-4" />
                   </div>
                   <div className="min-w-0">
@@ -446,6 +520,15 @@ export default function ContactPage() {
 
         </div>
       </section>
+
+      {/* 3. CONNECTED JOURNEY BRIDGE */}
+      <div className="mt-16">
+        <JourneyBridge
+          current="contact"
+          heading="Need Inspiration While We Prepare Your Proposal?"
+          subheading="Review our event capabilities, past showcases, planning phases, or founders' background anytime."
+        />
+      </div>
 
     </div>
   );

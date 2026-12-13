@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build:admin-css": "tailwindcss -i ./src/index.css -o ./public/assets/admin.css --content './admin/**/*.php' --minify",
+    "build": "npm run build:admin-css && vite build",
     "preview": "vite preview"
   },
   "dependencies": {

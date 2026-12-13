@@ -17,6 +17,7 @@ export default function QuoteModal({ isOpen, defaultCategory = '', onClose }) {
   });
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [submitError, setSubmitError] = useState('');
 
   useEffect(() => {
     if (defaultCategory) {
@@ -33,18 +34,23 @@ export default function QuoteModal({ isOpen, defaultCategory = '', onClose }) {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setSubmitting(true);
+    setSubmitError('');
     try {
-      await submitInquiry({
+      const res = await submitInquiry({
         ...formData,
         eventDate: formData.eventDate || 'Flexible / To be decided',
         guestCount: formData.guestCount || 'Discussed in briefing',
         budgetRange: 'Custom Proposal'
       });
+      if (res && res.success) {
+        setSubmitted(true);
+      } else {
+        setSubmitError(res?.message || 'Could not submit inquiry. Please check details or WhatsApp us.');
+      }
     } catch (err) {
-      console.warn('Quick brief error:', err);
+      setSubmitError('Unable to reach server. Please WhatsApp or call us directly.');
     }
     setSubmitting(false);
-    setSubmitted(true);
   };
 
   const handleResetAndClose = () => {
@@ -78,7 +84,7 @@ export default function QuoteModal({ isOpen, defaultCategory = '', onClose }) {
         <button
           onClick={handleResetAndClose}
           aria-label="Close Quote Modal"
-          className="absolute top-3.5 right-3.5 sm:top-4 sm:right-4 z-20 w-10 h-10 rounded-full bg-black/60 hover:bg-gold-500 text-stone-200 hover:text-charcoal-950 border border-white/15 flex items-center justify-center transition-all"
+          className="absolute top-3.5 right-3.5 sm:top-4 sm:right-4 z-20 w-10 h-10 rounded-full bg-black/60 hover:bg-gold-500 text-slate-200 hover:text-white border border-white/15 flex items-center justify-center transition-all"
         >
           <X className="w-4 h-4" />
         </button>
@@ -93,7 +99,7 @@ export default function QuoteModal({ isOpen, defaultCategory = '', onClose }) {
               <h3 className="font-serif text-2xl sm:text-3xl font-bold text-white">
                 Brief Received with Honor
               </h3>
-              <p className="text-sm text-stone-300 max-w-sm mx-auto leading-relaxed">
+              <p className="text-sm text-slate-300 max-w-sm mx-auto leading-relaxed">
                 Thank you, <span className="text-gold-300 font-semibold">{formData.name}</span>. Our senior production director will review your brief and reach out on <span className="text-gold-300 font-semibold">{formData.phone}</span> within 24 hours.
               </p>
               <button
@@ -113,14 +119,14 @@ export default function QuoteModal({ isOpen, defaultCategory = '', onClose }) {
                 <h2 id="quote-modal-title" className="font-serif text-2xl sm:text-4xl font-bold text-white leading-tight">
                   Check Availability &amp; Pricing
                 </h2>
-                <p className="text-xs sm:text-sm text-stone-300 mt-1.5">
+                <p className="text-xs sm:text-sm text-slate-300 mt-1.5">
                   Share your event date, guest scale, and vision for instant availability &amp; a transparent itemized quote.
                 </p>
               </div>
 
               <form onSubmit={handleSubmit} className="space-y-3.5">
                 <div>
-                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-stone-300 mb-1">
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-300 mb-1">
                     Your Name *
                   </label>
                   <input
@@ -130,13 +136,13 @@ export default function QuoteModal({ isOpen, defaultCategory = '', onClose }) {
                     value={formData.name}
                     onChange={handleChange}
                     placeholder="e.g. Vikram Singhania"
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-charcoal-900 border border-stone-700/80 focus:border-gold-400 focus:outline-none text-white text-base sm:text-sm placeholder:text-stone-500 transition-colors"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-charcoal-900 border border-slate-700/80 focus:border-gold-400 focus:outline-none text-white text-base sm:text-sm placeholder:text-slate-500 transition-colors"
                   />
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                   <div>
-                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-stone-300 mb-1">
+                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-300 mb-1">
                       Your Email *
                     </label>
                     <input
@@ -146,11 +152,11 @@ export default function QuoteModal({ isOpen, defaultCategory = '', onClose }) {
                       value={formData.email}
                       onChange={handleChange}
                       placeholder="name@company.com"
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-charcoal-900 border border-stone-700/80 focus:border-gold-400 focus:outline-none text-white text-base sm:text-sm placeholder:text-stone-500 transition-colors"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-charcoal-900 border border-slate-700/80 focus:border-gold-400 focus:outline-none text-white text-base sm:text-sm placeholder:text-slate-500 transition-colors"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-stone-300 mb-1">
+                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-300 mb-1">
                       Contact Number *
                     </label>
                     <input
@@ -160,14 +166,14 @@ export default function QuoteModal({ isOpen, defaultCategory = '', onClose }) {
                       value={formData.phone}
                       onChange={handleChange}
                       placeholder="+91 70633 76801"
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-charcoal-900 border border-stone-700/80 focus:border-gold-400 focus:outline-none text-white text-base sm:text-sm placeholder:text-stone-500 transition-colors"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-charcoal-900 border border-slate-700/80 focus:border-gold-400 focus:outline-none text-white text-base sm:text-sm placeholder:text-slate-500 transition-colors"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                   <div>
-                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-stone-300 mb-1">
+                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-300 mb-1">
                       Event Discipline *
                     </label>
                     <select
@@ -175,7 +181,7 @@ export default function QuoteModal({ isOpen, defaultCategory = '', onClose }) {
                       required
                       value={formData.eventType}
                       onChange={handleChange}
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-charcoal-900 border border-stone-700/80 focus:border-gold-400 focus:outline-none text-white text-base sm:text-sm transition-colors"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-charcoal-900 border border-slate-700/80 focus:border-gold-400 focus:outline-none text-white text-base sm:text-sm transition-colors"
                     >
                       <option value="">Select Event Service</option>
                       {services.map((s) => (
@@ -187,7 +193,7 @@ export default function QuoteModal({ isOpen, defaultCategory = '', onClose }) {
                     </select>
                   </div>
                   <div>
-                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-stone-300 mb-1">
+                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-300 mb-1">
                       City / Preferred Venue
                     </label>
                     <input
@@ -196,14 +202,14 @@ export default function QuoteModal({ isOpen, defaultCategory = '', onClose }) {
                       value={formData.venueCity}
                       onChange={handleChange}
                       placeholder="e.g. Kolkata, Udaipur, Goa"
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-charcoal-900 border border-stone-700/80 focus:border-gold-400 focus:outline-none text-white text-base sm:text-sm placeholder:text-stone-500 transition-colors"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-charcoal-900 border border-slate-700/80 focus:border-gold-400 focus:outline-none text-white text-base sm:text-sm placeholder:text-slate-500 transition-colors"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                   <div>
-                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-stone-300 mb-1">
+                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-300 mb-1">
                       Function Date
                     </label>
                     <input
@@ -211,18 +217,18 @@ export default function QuoteModal({ isOpen, defaultCategory = '', onClose }) {
                       name="eventDate"
                       value={formData.eventDate}
                       onChange={handleChange}
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-charcoal-900 border border-stone-700/80 focus:border-gold-400 focus:outline-none text-white text-base sm:text-sm transition-colors"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-charcoal-900 border border-slate-700/80 focus:border-gold-400 focus:outline-none text-white text-base sm:text-sm transition-colors"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-stone-300 mb-1">
+                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-300 mb-1">
                       Estimated Guests
                     </label>
                     <select
                       name="guestCount"
                       value={formData.guestCount}
                       onChange={handleChange}
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-charcoal-900 border border-stone-700/80 focus:border-gold-400 focus:outline-none text-white text-base sm:text-sm transition-colors"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-charcoal-900 border border-slate-700/80 focus:border-gold-400 focus:outline-none text-white text-base sm:text-sm transition-colors"
                     >
                       <option value="">Select Guest Count</option>
                       <option value="under-100">Under 100 Guests</option>
@@ -234,7 +240,7 @@ export default function QuoteModal({ isOpen, defaultCategory = '', onClose }) {
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-stone-300 mb-1">
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-300 mb-1">
                     Your Brief
                   </label>
                   <textarea
@@ -243,15 +249,21 @@ export default function QuoteModal({ isOpen, defaultCategory = '', onClose }) {
                     value={formData.message}
                     onChange={handleChange}
                     placeholder="Share venue ideas, celebration theme, or key requirements..."
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-charcoal-900 border border-stone-700/80 focus:border-gold-400 focus:outline-none text-white text-base sm:text-sm resize-none placeholder:text-stone-500 transition-colors"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-charcoal-900 border border-slate-700/80 focus:border-gold-400 focus:outline-none text-white text-base sm:text-sm resize-none placeholder:text-slate-500 transition-colors"
                   />
                 </div>
+
+                {submitError && (
+                  <div className="p-3 rounded-xl bg-red-500/15 border border-red-400/40 text-xs font-semibold text-red-200">
+                    {submitError}
+                  </div>
+                )}
 
                 <div className="flex flex-col sm:flex-row gap-2.5 pt-1">
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="flex-1 py-3 rounded-xl bg-gradient-to-r from-champagne-200 via-gold-300 to-gold-400 hover:brightness-105 text-charcoal-950 font-bold text-xs uppercase tracking-widest transition-all shadow-lg flex items-center justify-center gap-2"
+                    className="flex-1 py-3 rounded-xl bg-gradient-to-r from-blue-600 to-sky-500 hover:from-blue-700 hover:to-sky-600 text-white font-bold text-xs uppercase tracking-widest transition-all shadow-lg flex items-center justify-center gap-2"
                   >
                     <span>{submitting ? 'Checking...' : 'Check Availability & Prices'}</span>
                     <ArrowUpRight className="w-4 h-4" />
@@ -288,7 +300,7 @@ export default function QuoteModal({ isOpen, defaultCategory = '', onClose }) {
             <h4 className="font-serif text-xl font-bold text-white leading-snug">
               Crafted with Architectural Precision &amp; Royal Warmth
             </h4>
-            <div className="space-y-2.5 text-xs text-stone-200">
+            <div className="space-y-2.5 text-xs text-slate-200">
               <div className="flex items-center gap-2.5">
                 <Clock className="w-4 h-4 text-gold-300 shrink-0" />
                 <span>Senior Director callback within 24 hours</span>

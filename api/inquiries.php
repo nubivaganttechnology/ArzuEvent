@@ -18,7 +18,7 @@ if ($method === 'POST') {
     $input = getJsonInput();
     if (empty($input)) $input = $_POST;
 
-    // Check if updating status by admin
+    // Check if updating status or deleting by admin
     if (!empty($input['action']) && $input['action'] === 'update_status') {
         requireApiAuth($pdo);
 
@@ -31,6 +31,17 @@ if ($method === 'POST') {
         $stmt = $pdo->prepare("UPDATE inquiries SET status = ? WHERE id = ?");
         $stmt->execute([$status, $id]);
         jsonResponse(['success' => true, 'message' => 'Inquiry status updated']);
+    }
+
+    if (!empty($input['action']) && $input['action'] === 'delete') {
+        requireApiAuth($pdo);
+        $id = intval($input['id'] ?? ($_GET['id'] ?? 0));
+        if ($id <= 0) {
+            jsonResponse(['success' => false, 'message' => 'Valid inquiry ID required'], 400);
+        }
+        $stmt = $pdo->prepare("DELETE FROM inquiries WHERE id = ?");
+        $stmt->execute([$id]);
+        jsonResponse(['success' => true, 'message' => 'Inquiry deleted successfully', 'id' => $id]);
     }
 
     // Per-IP spam throttling on public inquiry submissions (max 8 per 10 mins)
@@ -84,4 +95,16 @@ if ($method === 'POST') {
         'message' => 'Thank you. Your consultation inquiry has been registered. An event director will contact you within 24 hours.',
         'inquiry_id' => $pdo->lastInsertId()
     ], 201);
+}
+
+if ($method === 'DELETE') {
+    requireApiAuth($pdo);
+    $input = getJsonInput();
+    $id = intval($_GET['id'] ?? ($input['id'] ?? 0));
+    if ($id <= 0) {
+        jsonResponse(['success' => false, 'message' => 'Valid inquiry ID required'], 400);
+    }
+    $stmt = $pdo->prepare("DELETE FROM inquiries WHERE id = ?");
+    $stmt->execute([$id]);
+    jsonResponse(['success' => true, 'message' => 'Inquiry deleted successfully', 'id' => $id]);
 }

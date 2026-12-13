@@ -19,6 +19,7 @@ import { BrandSealCard } from '../components/common/BrandSealCard';
 import VideoModal from '../components/common/VideoModal';
 import ReadyCtaBanner from '../components/common/ReadyCtaBanner';
 import CelebrationCanvas from '../components/common/CelebrationCanvas';
+import JourneyBridge from '../components/common/JourneyBridge';
 import SEOHead from '../components/common/SEOHead';
 
 export default function ServicesPage({ onOpenQuote }) {
@@ -99,7 +100,7 @@ export default function ServicesPage({ onOpenQuote }) {
   )}`;
 
   return (
-    <div className="pt-16 sm:pt-20 bg-ivory-100">
+    <div className="pt-16 sm:pt-20 bg-ivory-100 overflow-x-hidden">
       <SEOHead
         title={activeServiceObj ? `${activeServiceObj.title} | ARZU EVENT` : 'Event Services | ARZU EVENT'}
         description="Explore ARZU EVENT's three focused event services: Corporate Events & MICE, Luxury & Destination Weddings, and Private & Social Celebrations across Kolkata and India."
@@ -151,12 +152,12 @@ export default function ServicesPage({ onOpenQuote }) {
             ) : (
               <>
                 Focused on{' '}
-                <span className="gold-gradient-text italic font-semibold">Corporate, Wedding &amp; Social</span>
+                <span className="text-transparent bg-clip-text bg-gradient-to-r from-sky-200 via-blue-300 to-cyan-200 italic font-semibold">Corporate, Wedding &amp; Social</span>
               </>
             )}
           </h1>
 
-          <p className="text-stone-200 text-sm sm:text-base max-w-2xl mx-auto leading-relaxed font-light mb-8">
+          <p className="text-slate-200 text-sm sm:text-base max-w-2xl mx-auto leading-relaxed font-light mb-8">
             {activeServiceObj
               ? activeServiceObj.shortDesc
               : 'Three dedicated event verticals delivered with complete end-to-end planning, transparent budgeting, and seamless on-site execution.'}
@@ -167,7 +168,7 @@ export default function ServicesPage({ onOpenQuote }) {
             {onOpenQuote ? (
               <button
                 onClick={() => onOpenQuote(activeServiceObj ? activeServiceObj.quoteKey : '')}
-                className="w-full sm:w-auto px-7 py-3.5 rounded-xl bg-gradient-to-r from-champagne-200 via-gold-300 to-gold-400 hover:brightness-105 text-charcoal-950 font-bold text-xs uppercase tracking-widest transition-all shadow-xl flex items-center justify-center gap-2"
+                className="w-full sm:w-auto px-7 py-3.5 rounded-xl bg-gradient-to-r from-blue-600 to-sky-500 hover:from-blue-700 hover:to-sky-600 text-white font-bold text-xs uppercase tracking-widest transition-all shadow-xl border border-sky-300/40 flex items-center justify-center gap-2"
               >
                 <span>Check Availability &amp; Pricing</span>
                 <ArrowUpRight className="w-4 h-4" />
@@ -175,7 +176,7 @@ export default function ServicesPage({ onOpenQuote }) {
             ) : (
               <Link
                 to="/contact"
-                className="w-full sm:w-auto px-7 py-3.5 rounded-xl bg-gradient-to-r from-champagne-200 via-gold-300 to-gold-400 text-charcoal-950 font-bold text-xs uppercase tracking-widest flex items-center justify-center gap-2"
+                className="w-full sm:w-auto px-7 py-3.5 rounded-xl bg-gradient-to-r from-blue-600 to-sky-500 text-white font-bold text-xs uppercase tracking-widest flex items-center justify-center gap-2 border border-sky-300/40 shadow-xl"
               >
                 <span>Check Availability &amp; Pricing</span>
                 <ArrowUpRight className="w-4 h-4" />
@@ -194,7 +195,7 @@ export default function ServicesPage({ onOpenQuote }) {
           </div>
 
           {/* Clarity Strip */}
-          <div className="inline-flex flex-wrap items-center justify-center gap-x-6 gap-y-2 px-5 py-2.5 rounded-2xl bg-black/45 border border-white/15 backdrop-blur-md text-[11px] font-medium text-stone-200">
+          <div className="inline-flex flex-wrap items-center justify-center gap-x-6 gap-y-2 px-5 py-2.5 rounded-2xl bg-black/45 border border-white/15 backdrop-blur-md text-[11px] font-medium text-slate-200">
             <span className="flex items-center gap-1.5">
               <Layers className="w-3.5 h-3.5 text-gold-300" />
               <span>End-to-End Execution</span>
@@ -229,13 +230,13 @@ export default function ServicesPage({ onOpenQuote }) {
             </div>
 
             {/* Interactive Focused Switcher */}
-            <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <div className="flex overflow-x-auto no-scrollbar sm:flex-wrap items-center gap-2 -mx-4 px-4 sm:mx-0 sm:px-0 pb-1 sm:pb-0 shrink-0">
               <button
                 onClick={() => setActiveService('all')}
-                className={`px-4 py-2 rounded-full text-xs font-bold tracking-wide whitespace-nowrap transition-all ${
+                className={`shrink-0 px-4 py-2 rounded-full text-xs font-bold tracking-wide whitespace-nowrap transition-all ${
                   activeService === 'all'
-                    ? 'bg-charcoal-950 text-gold-300 shadow-md'
-                    : 'bg-white text-charcoal-800 hover:text-gold-700 border border-champagne-300'
+                    ? 'bg-blue-600 text-white shadow-md shadow-blue-600/20'
+                    : 'bg-white text-charcoal-800 hover:text-blue-700 border border-blue-200'
                 }`}
               >
                 All Services ({services.length})
@@ -244,10 +245,10 @@ export default function ServicesPage({ onOpenQuote }) {
                 <button
                   key={s.id}
                   onClick={() => setActiveService(s.id)}
-                  className={`px-4 py-2 rounded-full text-xs font-bold tracking-wide whitespace-nowrap transition-all ${
+                  className={`shrink-0 px-4 py-2 rounded-full text-xs font-bold tracking-wide whitespace-nowrap transition-all ${
                     activeService === s.id
-                      ? 'bg-charcoal-950 text-gold-300 shadow-md'
-                      : 'bg-white text-charcoal-800 hover:text-gold-700 border border-champagne-300'
+                      ? 'bg-blue-600 text-white shadow-md shadow-blue-600/20'
+                      : 'bg-white text-charcoal-800 hover:text-blue-700 border border-blue-200'
                   }`}
                 >
                   {s.badge || s.title}
@@ -282,10 +283,10 @@ export default function ServicesPage({ onOpenQuote }) {
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-charcoal-950/80 via-charcoal-950/20 to-transparent" />
                       <div className="absolute top-4 left-4 right-4 flex items-center justify-between gap-2">
-                        <span className="px-3.5 py-1 rounded-full bg-charcoal-950/85 backdrop-blur-md border border-gold-400/40 text-gold-300 text-[10px] font-bold uppercase tracking-widest">
+                        <span className="px-3.5 py-1 rounded-full bg-white/95 backdrop-blur-md border border-blue-200 text-blue-700 text-[10px] font-bold uppercase tracking-widest shadow-sm">
                           {service.badge}
                         </span>
-                        <span className="w-8 h-8 rounded-full bg-white/95 text-charcoal-950 text-xs font-extrabold flex items-center justify-center shadow-sm">
+                        <span className="w-8 h-8 rounded-full bg-blue-600 text-white text-xs font-extrabold flex items-center justify-center shadow-sm">
                           {serviceNum}
                         </span>
                       </div>
@@ -320,7 +321,7 @@ export default function ServicesPage({ onOpenQuote }) {
                     {onOpenQuote ? (
                       <button
                         onClick={() => onOpenQuote(service.quoteKey || service.id)}
-                        className="flex-1 py-3.5 px-4 rounded-xl bg-charcoal-950 hover:bg-gold-700 text-gold-300 hover:text-white font-bold text-xs uppercase tracking-wider transition-all shadow-md flex items-center justify-center gap-1.5"
+                        className="flex-1 py-3.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs uppercase tracking-wider transition-all shadow-md flex items-center justify-center gap-1.5"
                       >
                         <span>Check Availability</span>
                         <ArrowUpRight className="w-4 h-4" />
@@ -328,7 +329,7 @@ export default function ServicesPage({ onOpenQuote }) {
                     ) : (
                       <Link
                         to={`/contact?service=${service.quoteKey || service.id}`}
-                        className="flex-1 py-3.5 px-4 rounded-xl bg-charcoal-950 hover:bg-gold-700 text-gold-300 hover:text-white font-bold text-xs uppercase tracking-wider transition-all shadow-md flex items-center justify-center gap-1.5"
+                        className="flex-1 py-3.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs uppercase tracking-wider transition-all shadow-md flex items-center justify-center gap-1.5"
                       >
                         <span>Check Availability</span>
                         <ArrowUpRight className="w-4 h-4" />
@@ -370,7 +371,7 @@ export default function ServicesPage({ onOpenQuote }) {
                 to="/gallery"
                 className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-gold-700 hover:text-charcoal-950 transition-colors"
               >
-                <span>View Full Portfolio</span>
+                <span>View Full Gallery</span>
                 <ArrowUpRight className="w-4 h-4" />
               </Link>
             </div>
@@ -410,7 +411,7 @@ export default function ServicesPage({ onOpenQuote }) {
                       </span>
                       <div className="absolute bottom-3 left-4 right-4">
                         <h3 className="font-serif text-base font-bold text-white leading-snug">{item.title}</h3>
-                        <p className="text-[11px] text-stone-300 truncate">{item.venue}</p>
+                        <p className="text-[11px] text-slate-300 truncate">{item.venue}</p>
                       </div>
                     </div>
                   </div>
@@ -437,9 +438,11 @@ export default function ServicesPage({ onOpenQuote }) {
               </p>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4">
+            <div className="flex overflow-x-auto no-scrollbar snap-x gap-3 -mx-4 px-4 pb-2 md:mx-0 md:px-0 md:pb-0 md:grid md:grid-cols-5 md:gap-4">
               {brands.map((b) => (
-                <BrandSealCard key={b.id || b.brand_name} brand={b} />
+                <div key={b.id || b.brand_name} className="w-[46%] min-w-[148px] shrink-0 snap-start md:w-auto md:min-w-0">
+                  <BrandSealCard brand={b} />
+                </div>
               ))}
             </div>
           </div>
@@ -447,65 +450,70 @@ export default function ServicesPage({ onOpenQuote }) {
       )}
 
       {/* 3. HOW YOU CAN BOOK US (3 Simple, Clear Engagement Models) */}
-      <section id="planning-models" className="relative bg-charcoal-950 text-white py-16 sm:py-20 overflow-hidden border-y border-gold-400/20">
-        <div className="absolute inset-0 bg-editorial-grid opacity-70 pointer-events-none" />
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(199,158,56,0.14),transparent_65%)] pointer-events-none" />
+      <section id="planning-models" className="relative bg-gradient-to-b from-sky-50 via-blue-50/90 to-indigo-50/60 text-slate-900 py-16 sm:py-20 overflow-hidden border-y border-blue-200">
+        <div className="absolute inset-0 bg-editorial-grid opacity-80 pointer-events-none" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(59,130,246,0.12),transparent_65%)] pointer-events-none" />
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           <div className="text-center max-w-2xl mx-auto mb-12">
-            <span className="text-xs uppercase tracking-[0.28em] text-gold-300 font-bold block mb-2">
+            <span className="text-xs uppercase tracking-[0.28em] text-blue-700 font-bold block mb-2">
               How We Work With You
             </span>
-            <h2 className="font-serif text-3xl sm:text-4xl font-bold text-white mb-3">
+            <h2 className="font-serif text-3xl sm:text-4xl font-bold text-slate-900 mb-3">
               3 Simple Ways to Book ARZU EVENT
             </h2>
-            <p className="text-stone-300 text-sm leading-relaxed">
+            <p className="text-slate-600 text-sm leading-relaxed">
               Hire us for complete A-to-Z planning, custom styling &amp; design, or smooth day-of coordination.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div className="flex items-center justify-between lg:hidden text-[11px] font-bold text-blue-700 mb-2">
+            <span>Engagement Models</span>
+            <span>Swipe →</span>
+          </div>
+
+          <div className="flex overflow-x-auto snap-x snap-mandatory gap-4 pb-3 pt-4 -mx-4 px-4 lg:mx-0 lg:px-0 lg:pb-0 lg:pt-0 lg:grid lg:grid-cols-3 lg:gap-6 no-scrollbar">
             {packages.map((pkg, idx) => (
               <div
                 key={idx}
-                className={`dark-stage-card rounded-3xl p-6 sm:p-8 flex flex-col justify-between relative ${
-                  pkg.popular ? 'ring-1 ring-gold-400/70' : ''
+                className={`w-[85%] max-w-[350px] shrink-0 snap-center lg:w-auto lg:max-w-none dark-stage-card rounded-3xl p-5 sm:p-8 flex flex-col justify-between relative ${
+                  pkg.popular ? 'ring-2 ring-blue-500/60' : ''
                 }`}
               >
                 {pkg.popular && (
-                  <span className="absolute -top-3 left-1/2 -translate-x-1/2 px-4 py-0.5 bg-gradient-to-r from-champagne-200 via-gold-300 to-gold-400 text-charcoal-950 text-[10px] font-extrabold uppercase tracking-widest rounded-full shadow-md">
+                  <span className="absolute -top-3 left-1/2 -translate-x-1/2 px-4 py-0.5 bg-blue-600 text-white text-[10px] font-extrabold uppercase tracking-widest rounded-full shadow-md">
                     Most Popular
                   </span>
                 )}
 
                 <div>
-                  <span className="text-[10px] uppercase tracking-[0.22em] text-gold-300 font-bold block mb-1">
+                  <span className="text-[10px] uppercase tracking-[0.22em] text-blue-700 font-bold block mb-1">
                     0{idx + 1} • {pkg.subtitle}
                   </span>
-                  <h3 className="font-serif text-2xl font-bold text-white mb-2">{pkg.title}</h3>
-                  <p className="text-stone-300 text-xs sm:text-sm leading-relaxed mb-5">{pkg.desc}</p>
+                  <h3 className="font-serif text-2xl font-bold text-slate-900 mb-2">{pkg.title}</h3>
+                  <p className="text-slate-600 text-xs sm:text-sm leading-relaxed mb-5">{pkg.desc}</p>
 
-                  <ul className="divide-y divide-white/10 mb-6">
+                  <ul className="divide-y divide-blue-100 mb-6">
                     {pkg.highlights.slice(0, 4).map((h, hIdx) => (
-                      <li key={hIdx} className="py-2.5 flex items-start gap-2.5 text-xs sm:text-sm text-stone-200">
-                        <CheckCircle2 className="w-4 h-4 text-gold-300 shrink-0 mt-0.5" />
+                      <li key={hIdx} className="py-2.5 flex items-start gap-2.5 text-xs sm:text-sm text-slate-700">
+                        <CheckCircle2 className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
                         <span>{h}</span>
                       </li>
                     ))}
                   </ul>
                 </div>
 
-                <div className="pt-4 border-t border-white/10">
-                  <p className="text-[11px] text-stone-300 mb-4">
-                    <span className="text-gold-300 font-bold">Ideal for:</span> {pkg.recommendedFor}
+                <div className="pt-4 border-t border-blue-100">
+                  <p className="text-[11px] text-slate-600 mb-4">
+                    <span className="text-blue-700 font-bold">Ideal for:</span> {pkg.recommendedFor}
                   </p>
                   {onOpenQuote ? (
                     <button
                       onClick={() => onOpenQuote(activeServiceObj ? activeServiceObj.quoteKey : '')}
                       className={`w-full py-3 rounded-xl text-xs font-bold uppercase tracking-widest transition-all flex items-center justify-center gap-2 ${
                         pkg.popular
-                          ? 'bg-gradient-to-r from-champagne-200 via-gold-300 to-gold-400 hover:brightness-105 text-charcoal-950 shadow-lg'
-                          : 'bg-white/10 hover:bg-gold-300 text-white hover:text-charcoal-950 border border-white/15'
+                          ? 'bg-gradient-to-r from-blue-600 to-sky-500 hover:from-blue-700 hover:to-sky-600 text-white shadow-lg'
+                          : 'bg-blue-50 hover:bg-blue-600 text-blue-800 hover:text-white border border-blue-200'
                       }`}
                     >
                       <span>Check Availability &amp; Prices</span>
@@ -516,8 +524,8 @@ export default function ServicesPage({ onOpenQuote }) {
                       to="/contact"
                       className={`w-full py-3 rounded-xl text-xs font-bold uppercase tracking-widest transition-all flex items-center justify-center gap-2 ${
                         pkg.popular
-                          ? 'bg-gradient-to-r from-champagne-200 via-gold-300 to-gold-400 text-charcoal-950 shadow-lg'
-                          : 'bg-white/10 hover:bg-gold-300 text-white hover:text-charcoal-950 border border-white/15'
+                          ? 'bg-gradient-to-r from-blue-600 to-sky-500 hover:from-blue-700 hover:to-sky-600 text-white shadow-lg'
+                          : 'bg-blue-50 hover:bg-blue-600 text-blue-800 hover:text-white border border-blue-200'
                       }`}
                     >
                       <span>Check Availability &amp; Prices</span>
@@ -581,6 +589,9 @@ export default function ServicesPage({ onOpenQuote }) {
           </div>
         </section>
       )}
+
+      {/* 3.75 CONNECTED JOURNEY BRIDGE */}
+      <JourneyBridge current="services" />
 
       {/* 4. READY TO WORK WITH US? BANNER */}
       <ReadyCtaBanner onOpenQuote={onOpenQuote} />

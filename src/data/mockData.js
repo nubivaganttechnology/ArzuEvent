@@ -11,6 +11,7 @@ export const COMPANY_INFO = {
   // Google Maps pin for Ultodanga, Bidhannagar, Kolkata 700067
   googleMapsUrl: "https://www.google.com/maps/search/?api=1&query=Ultodanga,+Bidhannagar,+Kolkata+700067",
   hours: "Mon - Sat: 10:00 AM - 7:00 PM (IST)",
+  footerBio: "Full-service luxury event architecture — delivering high-impact corporate summits, product reveals, and royal destination weddings across India.",
   experienceYears: "12+",
   eventsOrganized: "650+",
   clientSatisfaction: "99%",

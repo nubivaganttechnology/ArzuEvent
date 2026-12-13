@@ -43,7 +43,7 @@ export default function VideoModal({ videoId, title, onClose }) {
               href={youtubeUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-gold-600 hover:bg-gold-500 text-slate-950 font-bold text-xs uppercase tracking-wider transition-colors shadow-sm"
+              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-gold-600 hover:bg-gold-500 text-white font-bold text-xs uppercase tracking-wider transition-colors shadow-sm"
               title="Open video on YouTube"
             >
               <span className="hidden sm:inline">Watch on YouTube</span>
@@ -84,7 +84,7 @@ export default function VideoModal({ videoId, title, onClose }) {
         </div>
 
         {/* Modal Bottom Bar with Direct Fallback Action */}
-        <div className="px-4 py-2.5 bg-charcoal-900 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-2 text-[11px] text-stone-300">
+        <div className="px-4 py-2.5 bg-charcoal-900 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-300">
           <span>Streaming in 1080p / 4K. Browser blocking autoplay?</span>
           <a
             href={youtubeUrl}

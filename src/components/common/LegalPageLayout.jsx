@@ -60,7 +60,7 @@ export default function LegalPageLayout({
                   to={item.path}
                   className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold transition-all ${
                     active
-                      ? 'bg-charcoal-950 text-gold-300 shadow-md'
+                      ? 'bg-blue-600 text-white shadow-md'
                       : 'bg-ivory-50 hover:bg-champagne-100 text-charcoal-800 border border-champagne-300'
                   }`}
                 >
@@ -78,51 +78,51 @@ export default function LegalPageLayout({
         {children}
 
         {/* Grievance Officer & Entity Verification Box (Required for Indian IT Rules, Play Store, Windows Store & Paytm) */}
-        <div className="rounded-3xl bg-charcoal-950 text-white p-6 sm:p-8 border border-gold-400/30 shadow-xl space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/10 pb-4">
+        <div className="rounded-3xl bg-gradient-to-br from-blue-50 to-sky-100/80 text-slate-900 p-6 sm:p-8 border border-blue-200 shadow-md space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-blue-200 pb-4">
             <div>
-              <span className="text-[10px] uppercase tracking-[0.25em] text-gold-300 font-bold block">
+              <span className="text-[10px] uppercase tracking-[0.25em] text-blue-700 font-bold block">
                 Grievance Redressal &amp; Legal Entity
               </span>
-              <h2 className="font-serif text-xl sm:text-2xl font-bold text-white mt-0.5">
+              <h2 className="font-serif text-xl sm:text-2xl font-bold text-slate-900 mt-0.5">
                 {companyInfo.name}
               </h2>
             </div>
-            <span className="inline-block px-3 py-1 rounded-full bg-white/10 border border-gold-400/30 text-gold-300 text-[11px] font-bold">
+            <span className="inline-block px-3 py-1 rounded-full bg-white border border-blue-200 text-blue-800 text-[11px] font-bold">
               GSTIN: CYQPS7858J3Z2
             </span>
           </div>
 
-          <p className="text-xs sm:text-sm text-stone-300 leading-relaxed">
+          <p className="text-xs sm:text-sm text-slate-700 leading-relaxed">
             In compliance with the Information Technology Act, 2000, the Consumer Protection (E-Commerce) Rules, 2020, and the Digital Personal Data Protection Act, 2023 (India), you may contact our Grievance Officer for any privacy, billing, payment, or cancellation queries:
           </p>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1 text-xs">
-            <div className="flex items-start gap-2.5 p-3 rounded-xl bg-white/5 border border-white/10">
-              <Mail className="w-4 h-4 text-gold-300 shrink-0 mt-0.5" />
+            <div className="flex items-start gap-2.5 p-3 rounded-xl bg-white border border-blue-200/80">
+              <Mail className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
               <div>
-                <p className="text-[10px] uppercase tracking-wider text-stone-400 font-bold">Official Email</p>
-                <a href={`mailto:${companyInfo.email}`} className="text-white font-semibold hover:text-gold-300 break-all">
+                <p className="text-[10px] uppercase tracking-wider text-slate-500 font-bold">Official Email</p>
+                <a href={`mailto:${companyInfo.email}`} className="text-slate-900 font-semibold hover:text-blue-700 break-all">
                   {companyInfo.email}
                 </a>
               </div>
             </div>
 
-            <div className="flex items-start gap-2.5 p-3 rounded-xl bg-white/5 border border-white/10">
-              <Phone className="w-4 h-4 text-gold-300 shrink-0 mt-0.5" />
+            <div className="flex items-start gap-2.5 p-3 rounded-xl bg-white border border-blue-200/80">
+              <Phone className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
               <div>
-                <p className="text-[10px] uppercase tracking-wider text-stone-400 font-bold">Helpline</p>
-                <a href={`tel:${companyInfo.phone.replace(/\s+/g, '')}`} className="text-white font-semibold hover:text-gold-300 block">
+                <p className="text-[10px] uppercase tracking-wider text-slate-500 font-bold">Helpline</p>
+                <a href={`tel:${companyInfo.phone.replace(/\s+/g, '')}`} className="text-slate-900 font-semibold hover:text-blue-700 block">
                   {companyInfo.phone}
                 </a>
               </div>
             </div>
 
-            <div className="flex items-start gap-2.5 p-3 rounded-xl bg-white/5 border border-white/10">
-              <MapPin className="w-4 h-4 text-gold-300 shrink-0 mt-0.5" />
+            <div className="flex items-start gap-2.5 p-3 rounded-xl bg-white border border-blue-200/80">
+              <MapPin className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
               <div>
-                <p className="text-[10px] uppercase tracking-wider text-stone-400 font-bold">Registered Office</p>
-                <p className="text-stone-200 font-medium">{companyInfo.address}</p>
+                <p className="text-[10px] uppercase tracking-wider text-slate-500 font-bold">Registered Office</p>
+                <p className="text-slate-800 font-medium">{companyInfo.address}</p>
               </div>
             </div>
           </div>

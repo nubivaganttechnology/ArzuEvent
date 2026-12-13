@@ -47,7 +47,7 @@ export default function RefundPolicyPage() {
         <div className="overflow-x-auto rounded-2xl border border-champagne-200">
           <table className="w-full text-left border-collapse text-xs sm:text-sm">
             <thead>
-              <tr className="bg-charcoal-950 text-gold-300">
+              <tr className="bg-blue-100 text-blue-900">
                 <th className="p-3.5 font-bold uppercase tracking-wider text-[11px]">Cancellation Notice Window</th>
                 <th className="p-3.5 font-bold uppercase tracking-wider text-[11px]">Retention / Fee</th>
                 <th className="p-3.5 font-bold uppercase tracking-wider text-[11px]">Refund Eligibility</th>

@@ -37,7 +37,7 @@ export function BrandSealCard({ brand, compact = false }) {
           />
         ) : (
           <>
-            <span className="w-6 h-6 rounded-lg bg-charcoal-950 text-gold-300 font-serif text-[10px] font-bold flex items-center justify-center shrink-0">
+            <span className="w-6 h-6 rounded-lg bg-blue-100 text-blue-800 font-serif text-[10px] font-bold flex items-center justify-center shrink-0">
               {initials || <Building2 className="w-3 h-3" />}
             </span>
             <span className="font-serif text-xs font-bold text-charcoal-900 whitespace-nowrap">
@@ -63,7 +63,7 @@ export function BrandSealCard({ brand, compact = false }) {
         />
       ) : (
         <div className="flex items-center gap-2 min-w-0">
-          <span className="w-7 h-7 rounded-lg bg-charcoal-950 text-gold-300 font-serif text-[10px] font-bold flex items-center justify-center shrink-0 group-hover:bg-gold-700 group-hover:text-white transition-colors">
+          <span className="w-7 h-7 rounded-lg bg-blue-100 text-blue-800 font-serif text-[10px] font-bold flex items-center justify-center shrink-0 group-hover:bg-blue-600 group-hover:text-white transition-colors">
             {initials || <Building2 className="w-3.5 h-3.5" />}
           </span>
           <div className="min-w-0 text-left">

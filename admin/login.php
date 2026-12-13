@@ -5,6 +5,10 @@ require_once dirname(__DIR__) . '/api/auth.php';
 
 $error = '';
 $pdo = getDbConnection();
+$rawCompany = $pdo->query("SELECT content_value FROM website_content WHERE content_key = 'company_info'")->fetchColumn();
+$loginCompany = json_decode($rawCompany ?: '{}', true) ?: [];
+$companyLogo = !empty($loginCompany['logo']) ? $loginCompany['logo'] : '/assets/logo.jpg';
+$companyName = !empty($loginCompany['name']) ? $loginCompany['name'] : 'ARZU EVENT';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     requireValidCsrf();
@@ -45,8 +49,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex, nofollow">
-  <title>ARZU EVENT • Staff Portal Login</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <title><?= htmlspecialchars($companyName) ?> • Staff Portal Login</title>
+  <link rel="icon" href="<?= htmlspecialchars($companyLogo) ?>">
+  <link rel="apple-touch-icon" href="<?= htmlspecialchars($companyLogo) ?>">
+  <link rel="stylesheet" href="/assets/admin.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
@@ -60,10 +66,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   <div class="w-full max-w-md bg-white border border-slate-200 rounded-3xl p-8 sm:p-10 shadow-xl relative z-10">
     
     <div class="text-center mb-8">
-      <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-amber-50 border border-amber-200 mb-4 shadow-sm">
-        <svg class="w-8 h-8 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
-        </svg>
+      <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-white border border-slate-200 mb-4 shadow-sm overflow-hidden p-1.5" style="width:64px;height:64px;">
+        <img src="<?= htmlspecialchars($companyLogo) ?>" alt="<?= htmlspecialchars($companyName) ?>" width="52" height="52" style="width:52px;height:52px;object-fit:contain;" class="w-full h-full object-contain">
       </div>
       <h1 class="font-serif text-2xl font-bold text-slate-900 tracking-wide">ARZU EVENT</h1>
       <p class="text-xs uppercase tracking-[0.25em] text-amber-700 font-bold mt-1">Management Dashboard</p>

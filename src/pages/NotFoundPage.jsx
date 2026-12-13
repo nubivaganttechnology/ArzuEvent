@@ -26,7 +26,7 @@ export default function NotFoundPage() {
         <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
           <Link
             to="/"
-            className="w-full sm:w-auto px-6 py-3 rounded-xl bg-charcoal-950 hover:bg-gold-700 text-gold-300 hover:text-white text-xs font-bold uppercase tracking-wider transition-all inline-flex items-center justify-center gap-2"
+            className="w-full sm:w-auto px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold uppercase tracking-wider transition-all inline-flex items-center justify-center gap-2"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>Back to Home</span>

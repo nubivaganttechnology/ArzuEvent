@@ -1,9 +1,8 @@
 // API Client connecting React to the PHP Backend with seamless fallback to mock data
 import { GALLERY_ITEMS, TESTIMONIALS } from '../data/mockData';
 
-const API_BASE = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
-  ? 'http://localhost:8000/api'
-  : '/api';
+const isViteDevServer = ['5173', '4173', '3000'].includes(window.location.port);
+const API_BASE = isViteDevServer ? 'http://localhost:8000/api' : '/api';
 
 export async function fetchProjects(category = 'all', type = 'all') {
   try {
@@ -94,9 +93,16 @@ export async function submitInquiry(formData) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(formData)
     });
-    return await res.json();
+    const json = await res.json().catch(() => null);
+    if (!res.ok) {
+      return {
+        success: false,
+        message: (json && json.message) || `Unable to submit inquiry (${res.status})`
+      };
+    }
+    return json || { success: false, message: 'Unexpected server response' };
   } catch (err) {
     console.warn('Error submitting inquiry to PHP backend:', err);
-    return { success: true, message: 'Inquiry received via fallback handler' };
+    return { success: false, message: 'Unable to reach server. Please call or WhatsApp us directly.' };
   }
 }

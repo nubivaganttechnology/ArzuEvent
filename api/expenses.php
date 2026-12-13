@@ -48,6 +48,9 @@ if ($method === 'POST' || $method === 'PUT' || $method === 'DELETE') {
     }
 
     $event_id = intval($input['event_id'] ?? ($input['eventId'] ?? 0));
+    $event_name = trim($input['event_name'] ?? ($input['eventName'] ?? ''));
+    $quotation_no = trim($input['quotation_no'] ?? ($input['quotationNo'] ?? ''));
+    $invoice_no = trim($input['invoice_no'] ?? ($input['invoiceNo'] ?? ''));
     $vendor_name = trim($input['vendor_name'] ?? ($input['vendorName'] ?? ''));
     $category = trim($input['category'] ?? 'Decor & Florals');
     $amount = floatval($input['amount'] ?? 0);
@@ -64,11 +67,11 @@ if ($method === 'POST' || $method === 'PUT' || $method === 'DELETE') {
     $id = intval($input['id'] ?? 0);
 
     if ($id > 0) {
-        $stmt = $pdo->prepare("UPDATE expenses SET event_id = ?, vendor_name = ?, category = ?, amount = ?, expense_date = ?, payment_status = ?, payment_mode = ?, bill_no = ?, notes = ? WHERE id = ?");
-        $stmt->execute([$event_id, $vendor_name, $category, $amount, $expense_date, $payment_status, $payment_mode, $bill_no, $notes, $id]);
+        $stmt = $pdo->prepare("UPDATE expenses SET event_id = ?, event_name = ?, quotation_no = ?, invoice_no = ?, vendor_name = ?, category = ?, amount = ?, expense_date = ?, payment_status = ?, payment_mode = ?, bill_no = ?, notes = ? WHERE id = ?");
+        $stmt->execute([$event_id, $event_name, $quotation_no, $invoice_no, $vendor_name, $category, $amount, $expense_date, $payment_status, $payment_mode, $bill_no, $notes, $id]);
     } else {
-        $stmt = $pdo->prepare("INSERT INTO expenses (event_id, vendor_name, category, amount, expense_date, payment_status, payment_mode, bill_no, notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)");
-        $stmt->execute([$event_id, $vendor_name, $category, $amount, $expense_date, $payment_status, $payment_mode, $bill_no, $notes]);
+        $stmt = $pdo->prepare("INSERT INTO expenses (event_id, event_name, quotation_no, invoice_no, vendor_name, category, amount, expense_date, payment_status, payment_mode, bill_no, notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+        $stmt->execute([$event_id, $event_name, $quotation_no, $invoice_no, $vendor_name, $category, $amount, $expense_date, $payment_status, $payment_mode, $bill_no, $notes]);
         $id = intval($pdo->lastInsertId());
     }
 

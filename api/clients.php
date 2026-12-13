@@ -43,13 +43,17 @@ if ($method === 'POST' || $method === 'PUT' || $method === 'DELETE') {
     }
 
     $name = trim($input['name'] ?? '');
+    $client_type = trim($input['client_type'] ?? ($input['clientType'] ?? 'corporate'));
     $company_name = trim($input['company_name'] ?? ($input['companyName'] ?? ''));
+    $designation = trim($input['designation'] ?? '');
+    $company_logo = trim($input['company_logo'] ?? ($input['companyLogo'] ?? ''));
     $phone = trim($input['phone'] ?? '');
     $email = trim($input['email'] ?? '');
     $gstin = trim($input['gstin'] ?? '');
     $address = trim($input['address'] ?? '');
     $city = trim($input['city'] ?? '');
     $state = trim($input['state'] ?? '');
+    $pincode = trim($input['pincode'] ?? '');
     $notes = trim($input['notes'] ?? '');
 
     if (empty($name)) {
@@ -59,11 +63,11 @@ if ($method === 'POST' || $method === 'PUT' || $method === 'DELETE') {
     $id = intval($input['id'] ?? 0);
 
     if ($id > 0) {
-        $stmt = $pdo->prepare("UPDATE clients SET name = ?, company_name = ?, phone = ?, email = ?, gstin = ?, address = ?, city = ?, state = ?, notes = ? WHERE id = ?");
-        $stmt->execute([$name, $company_name, $phone, $email, $gstin, $address, $city, $state, $notes, $id]);
+        $stmt = $pdo->prepare("UPDATE clients SET name = ?, client_type = ?, company_name = ?, designation = ?, company_logo = ?, phone = ?, email = ?, gstin = ?, address = ?, city = ?, state = ?, pincode = ?, notes = ? WHERE id = ?");
+        $stmt->execute([$name, $client_type, $company_name, $designation, $company_logo, $phone, $email, $gstin, $address, $city, $state, $pincode, $notes, $id]);
     } else {
-        $stmt = $pdo->prepare("INSERT INTO clients (name, company_name, phone, email, gstin, address, city, state, notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)");
-        $stmt->execute([$name, $company_name, $phone, $email, $gstin, $address, $city, $state, $notes]);
+        $stmt = $pdo->prepare("INSERT INTO clients (name, client_type, company_name, designation, company_logo, phone, email, gstin, address, city, state, pincode, notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+        $stmt->execute([$name, $client_type, $company_name, $designation, $company_logo, $phone, $email, $gstin, $address, $city, $state, $pincode, $notes]);
         $id = intval($pdo->lastInsertId());
     }
 

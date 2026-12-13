@@ -37,7 +37,7 @@ export default function Navbar({ onOpenQuote }) {
         }))
       ]
     },
-    { name: 'Portfolio', path: '/gallery' },
+    { name: 'Gallery', path: '/gallery' },
     { name: 'Process & FAQ', path: '/process-faq' },
     { name: 'About Us', path: '/about' },
     { name: 'Contact', path: '/contact' },
@@ -66,13 +66,13 @@ export default function Navbar({ onOpenQuote }) {
               alt={companyInfo.name} 
               width="44"
               height="44"
-              className="h-10 sm:h-11 w-auto object-contain mix-blend-multiply group-hover:scale-105 transition-transform duration-300" 
+              className="h-9 sm:h-11 w-auto object-contain mix-blend-multiply group-hover:scale-105 transition-transform duration-300" 
             />
-            <div className="hidden min-[380px]:block">
+            <div>
               <span className="font-serif text-sm sm:text-lg xl:text-xl font-extrabold tracking-wider text-charcoal-950 block leading-tight">
                 ARZU EVENT
               </span>
-              <span className="text-[8px] sm:text-[9px] uppercase tracking-[0.2em] sm:tracking-[0.25em] text-gold-700 font-bold block">
+              <span className="hidden sm:block text-[9px] uppercase tracking-[0.22em] text-gold-700 font-bold">
                 {companyInfo.tagline}
               </span>
             </div>
@@ -91,8 +91,8 @@ export default function Navbar({ onOpenQuote }) {
                   to={link.path}
                   className={`px-3.5 py-1.5 rounded-full text-xs xl:text-[13px] font-semibold tracking-wide transition-all flex items-center gap-1 ${
                     isActive(link.path)
-                      ? 'bg-charcoal-950 text-gold-300 shadow-sm'
-                      : 'text-charcoal-800 hover:text-gold-700 hover:bg-white/80'
+                      ? 'bg-blue-600 text-white shadow-sm'
+                      : 'text-charcoal-800 hover:text-blue-700 hover:bg-white/80'
                   }`}
                 >
                   {link.name}
@@ -132,7 +132,7 @@ export default function Navbar({ onOpenQuote }) {
             {onOpenQuote ? (
               <button
                 onClick={() => onOpenQuote('')}
-                className="px-4 sm:px-5 py-2 sm:py-2.5 rounded-xl bg-gradient-to-r from-charcoal-950 to-charcoal-800 hover:from-gold-600 hover:to-gold-700 text-gold-200 hover:text-white font-bold text-xs tracking-wider uppercase transition-all shadow-md hover:shadow-lg flex items-center gap-1.5 border border-gold-400/30"
+                className="px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-sky-500 hover:from-blue-700 hover:to-sky-600 text-white font-bold text-[11px] sm:text-xs tracking-wider uppercase transition-all shadow-md hover:shadow-lg flex items-center gap-1 border border-blue-400/30 whitespace-nowrap"
               >
                 <span>Let’s Talk</span>
                 <ArrowUpRight className="w-3.5 h-3.5" />
@@ -140,7 +140,7 @@ export default function Navbar({ onOpenQuote }) {
             ) : (
               <Link
                 to="/contact"
-                className="px-4 sm:px-5 py-2 sm:py-2.5 rounded-xl bg-charcoal-950 hover:bg-gold-700 text-gold-200 hover:text-white font-bold text-xs tracking-wider uppercase transition-all shadow-md flex items-center gap-1.5"
+                className="px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-sky-500 hover:from-blue-700 hover:to-sky-600 text-white font-bold text-[11px] sm:text-xs tracking-wider uppercase transition-all shadow-md flex items-center gap-1 whitespace-nowrap"
               >
                 <span>Let’s Talk</span>
                 <ArrowUpRight className="w-3.5 h-3.5" />
@@ -163,38 +163,51 @@ export default function Navbar({ onOpenQuote }) {
 
       {/* Mobile Drawer */}
       {isOpen && (
-        <nav aria-label="Mobile Navigation" className="lg:hidden bg-charcoal-950 text-white border-b border-gold-400/20 px-5 sm:px-6 py-5 space-y-2 shadow-2xl animate-fadeIn max-h-[calc(100vh-4.25rem)] overflow-y-auto overscroll-contain">
-          {navLinks.map((link) => (
-            <div key={link.name} className="border-b border-white/10 pb-2 last:border-none">
+        <nav aria-label="Mobile Navigation" className="lg:hidden bg-gradient-to-b from-white via-sky-50/40 to-white backdrop-blur-md text-slate-900 border-b border-blue-200 px-4 sm:px-6 py-4 space-y-2.5 shadow-2xl animate-fadeIn max-h-[calc(100vh-4rem)] overflow-y-auto overscroll-contain">
+          <div className="grid grid-cols-2 gap-2">
+            {navLinks.map((link) => (
               <Link
+                key={link.name}
                 to={link.path}
                 onClick={() => setIsOpen(false)}
-                className={`block py-2.5 text-sm uppercase tracking-widest font-semibold ${
-                  isActive(link.path) ? 'text-gold-300' : 'text-stone-200 hover:text-gold-300'
+                className={`flex items-center justify-between px-3.5 py-3 rounded-2xl text-xs font-bold uppercase tracking-wider border transition-all ${
+                  isActive(link.path)
+                    ? 'bg-blue-600 text-white border-blue-600 shadow-sm'
+                    : 'bg-white text-slate-800 border-blue-100 hover:border-blue-300'
                 }`}
               >
-                {link.name}
+                <span>{link.name}</span>
+                <ArrowUpRight className="w-3.5 h-3.5 opacity-75" />
               </Link>
-              {link.hasDropdown && (
-                <div className="pl-4 mt-1 space-y-1 border-l border-gold-400/30">
-                  {link.subItems.map((sub) => (
-                    <Link
-                      key={sub.name}
-                      to={sub.path}
-                      onClick={() => setIsOpen(false)}
-                      className="block py-2 text-xs text-stone-300 hover:text-gold-300"
-                    >
-                      {sub.name}
-                    </Link>
-                  ))}
-                </div>
-              )}
+            ))}
+          </div>
+
+          {/* Quick Service Links */}
+          <div className="p-3 rounded-2xl bg-sky-50/80 border border-blue-100">
+            <div className="text-[10px] uppercase tracking-[0.2em] font-bold text-blue-700 mb-2">
+              Service Verticals
             </div>
-          ))}
-          <div className="pt-3 flex flex-wrap items-center justify-between gap-3">
-            <a href={`tel:${companyInfo.phone}`} className="py-2 text-xs font-semibold text-gold-300 flex items-center gap-1.5">
-              <Phone className="w-3.5 h-3.5" />
-              <span>{companyInfo.phone}</span>
+            <div className="flex flex-wrap gap-1.5">
+              {services.map((s) => (
+                <Link
+                  key={s.id}
+                  to={`/services#${s.id}`}
+                  onClick={() => setIsOpen(false)}
+                  className="px-3 py-1.5 rounded-full bg-white border border-blue-200 text-[11px] font-semibold text-slate-700 hover:text-blue-700"
+                >
+                  {s.badge || s.title}
+                </Link>
+              ))}
+            </div>
+          </div>
+
+          <div className="pt-1 grid grid-cols-2 gap-2.5">
+            <a
+              href={`tel:${companyInfo.phone.replace(/\s+/g, '')}`}
+              className="py-3 px-3 rounded-xl bg-white border border-blue-200 text-xs font-bold text-blue-800 flex items-center justify-center gap-1.5 shadow-xs"
+            >
+              <Phone className="w-3.5 h-3.5 text-blue-600" />
+              <span>Call Direct</span>
             </a>
             {onOpenQuote && (
               <button
@@ -202,7 +215,7 @@ export default function Navbar({ onOpenQuote }) {
                   setIsOpen(false);
                   onOpenQuote('');
                 }}
-                className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-champagne-200 to-gold-400 text-charcoal-950 text-xs font-bold uppercase tracking-wider flex items-center gap-1"
+                className="py-3 px-3 rounded-xl bg-gradient-to-r from-blue-600 to-sky-500 text-white text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-1 shadow-md"
               >
                 <span>Get Quote</span>
                 <ArrowUpRight className="w-3.5 h-3.5" />

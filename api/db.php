@@ -76,6 +76,7 @@ function initializeDatabase(PDO $pdo) {
         youtube_id VARCHAR(50),
         featured INTEGER DEFAULT 0,
         display_order INTEGER DEFAULT 0,
+        is_published INTEGER DEFAULT 1,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     )");
 
@@ -124,13 +125,17 @@ function initializeDatabase(PDO $pdo) {
     $pdo->exec("CREATE TABLE IF NOT EXISTS clients (
         id $autoIncrement,
         name VARCHAR(120) NOT NULL,
+        client_type VARCHAR(30) DEFAULT 'corporate',
         company_name VARCHAR(150),
+        designation VARCHAR(120),
+        company_logo TEXT,
         phone VARCHAR(30) NOT NULL,
         email VARCHAR(120),
         gstin VARCHAR(30),
         address TEXT,
         city VARCHAR(100),
         state VARCHAR(100),
+        pincode VARCHAR(20),
         notes TEXT,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     )");
@@ -138,53 +143,101 @@ function initializeDatabase(PDO $pdo) {
     // 7. Billing Events Projects Table
     $pdo->exec("CREATE TABLE IF NOT EXISTS billing_events (
         id $autoIncrement,
-        client_id INTEGER NOT NULL,
+        client_id INTEGER DEFAULT 0,
+        client_name VARCHAR(150),
         event_name VARCHAR(200) NOT NULL,
         event_type VARCHAR(50) DEFAULT 'wedding',
         event_date VARCHAR(50),
         venue VARCHAR(200),
         target_budget DECIMAL(12,2) DEFAULT 0,
         status VARCHAR(30) DEFAULT 'confirmed',
+        total_billed DECIMAL(12,2) DEFAULT 0,
+        total_received DECIMAL(12,2) DEFAULT 0,
+        total_expenses DECIMAL(12,2) DEFAULT 0,
         notes TEXT,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     )");
 
-    // 8. Quotations Table
+    // 8. Quotations Table (Full 36+ columns matching Flutter Quotation model)
+    $longTextType = $isSqlite ? 'TEXT' : 'LONGTEXT';
     $pdo->exec("CREATE TABLE IF NOT EXISTS quotations (
         id $autoIncrement,
         quotation_no VARCHAR(50) NOT NULL UNIQUE,
-        client_id INTEGER NOT NULL,
-        event_id INTEGER,
+        quotation_type VARCHAR(40) DEFAULT 'quotation',
+        quotation_date VARCHAR(50),
+        valid_until VARCHAR(50),
+        client_id INTEGER DEFAULT 0,
+        client_name VARCHAR(150),
+        client_company VARCHAR(150),
+        client_phone VARCHAR(40),
+        client_email VARCHAR(120),
+        client_address TEXT,
+        client_gstin VARCHAR(30),
+        event_id INTEGER DEFAULT 0,
+        event_title VARCHAR(200),
+        venue VARCHAR(200),
+        event_date VARCHAR(50),
+        items_json $longTextType,
         subtotal DECIMAL(12,2) DEFAULT 0,
+        discount_amount DECIMAL(12,2) DEFAULT 0,
+        taxable_amount DECIMAL(12,2) DEFAULT 0,
         tax_percent DECIMAL(5,2) DEFAULT 18.00,
         tax_amount DECIMAL(12,2) DEFAULT 0,
         grand_total DECIMAL(12,2) DEFAULT 0,
+        advance_percent_required DECIMAL(5,2) DEFAULT 50.00,
+        estimated_vendor_cost DECIMAL(12,2) DEFAULT 0,
+        terms_and_conditions TEXT,
+        bank_name VARCHAR(150),
+        account_no VARCHAR(80),
+        branch_ifsc VARCHAR(40),
         status VARCHAR(30) DEFAULT 'sent',
-        valid_until VARCHAR(50),
-        items_json TEXT,
+        advance_paid_amount DECIMAL(12,2) DEFAULT 0,
+        advance_payment_date VARCHAR(50),
+        advance_payment_mode VARCHAR(80),
+        advance_payment_ref VARCHAR(120),
+        converted_invoice_id INTEGER,
         notes TEXT,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     )");
 
-    // 9. Invoices & Proformas Table
+    // 9. Invoices & Proformas Table (Full columns matching Flutter Invoice model)
     $pdo->exec("CREATE TABLE IF NOT EXISTS invoices (
         id $autoIncrement,
         invoice_no VARCHAR(50) NOT NULL UNIQUE,
+        invoice_date VARCHAR(50),
+        event_date VARCHAR(50),
+        bill_to VARCHAR(200),
+        address TEXT,
+        gstin VARCHAR(30),
+        hotel VARCHAR(200),
+        location VARCHAR(200),
+        place_of_supply VARCHAR(100),
+        reverse_charge VARCHAR(20) DEFAULT 'NO',
         quotation_id INTEGER,
-        client_id INTEGER NOT NULL,
-        event_id INTEGER,
+        client_id INTEGER DEFAULT 0,
+        event_id INTEGER DEFAULT 0,
         invoice_type VARCHAR(30) DEFAULT 'proforma',
         subtotal DECIMAL(12,2) DEFAULT 0,
+        taxable_amount DECIMAL(12,2) DEFAULT 0,
+        cgst DECIMAL(12,2) DEFAULT 0,
+        sgst DECIMAL(12,2) DEFAULT 0,
         tax_percent DECIMAL(5,2) DEFAULT 18.00,
         tax_amount DECIMAL(12,2) DEFAULT 0,
+        total_tax DECIMAL(12,2) DEFAULT 0,
         grand_total DECIMAL(12,2) DEFAULT 0,
+        total_amount_after_tax DECIMAL(12,2) DEFAULT 0,
+        amount_in_words TEXT,
+        bank_name VARCHAR(150),
+        account_no VARCHAR(80),
+        branch_ifsc VARCHAR(40),
         advance_requested DECIMAL(12,2) DEFAULT 0,
         amount_paid DECIMAL(12,2) DEFAULT 0,
         status VARCHAR(30) DEFAULT 'unpaid',
         due_date VARCHAR(50),
         razorpay_payment_link TEXT,
         razorpay_link_id VARCHAR(100),
-        items_json TEXT,
+        estimated_vendor_cost DECIMAL(12,2) DEFAULT 0,
+        items_json $longTextType,
         notes TEXT,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     )");
@@ -206,7 +259,10 @@ function initializeDatabase(PDO $pdo) {
     // 11. Event Direct Expenses & Investments (Outward Vendor Bills)
     $pdo->exec("CREATE TABLE IF NOT EXISTS expenses (
         id $autoIncrement,
-        event_id INTEGER NOT NULL,
+        event_id INTEGER DEFAULT 0,
+        event_name VARCHAR(200),
+        quotation_no VARCHAR(50),
+        invoice_no VARCHAR(50),
         vendor_name VARCHAR(150) NOT NULL,
         category VARCHAR(100) NOT NULL,
         amount DECIMAL(12,2) NOT NULL,
@@ -217,6 +273,8 @@ function initializeDatabase(PDO $pdo) {
         notes TEXT,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     )");
+
+    ensureBillingSchemaColumns($pdo);
 
     // 12. Billing Settings & Config
     $pdo->exec("CREATE TABLE IF NOT EXISTS billing_settings (
@@ -307,6 +365,7 @@ function getDefaultWebsiteContent(): array {
             'address' => 'Ultodanga, Bidhannagar, Kolkata - 700067',
             'googleMapsUrl' => 'https://www.google.com/maps/search/?api=1&query=Ultodanga,+Bidhannagar,+Kolkata+700067',
             'hours' => 'Mon - Sat: 10:00 AM - 7:00 PM (IST)',
+            'footerBio' => 'Full-service luxury event architecture — delivering high-impact corporate summits, product reveals, and royal destination weddings across India.',
             'experienceYears' => '12+',
             'eventsOrganized' => '650+',
             'clientSatisfaction' => '99%',
@@ -576,39 +635,152 @@ function getDefaultWebsiteContent(): array {
             ],
         ],
         'about_content' => [
-            'heroEyebrow' => 'Our Story & Heritage',
-            'heroTitle' => 'Crafting Legends, One Celebration at a Time',
-            'heroSubtitle' => 'Founded with a conviction that true luxury lives in invisible details, ARZU EVENT has grown into a premier full-service event production agency.',
-            'storyEyebrow' => 'The Inception',
-            'storyTitle' => 'From Passionate Vision to Premier Event House',
-            'storyParagraph1' => 'What began as a boutique wedding decor atelier has transformed into a comprehensive production agency managing corporate conventions, royal destination nuptials across 6 states, and private celebrations for leading families.',
-            'storyParagraph2' => 'We observed that many event companies either lacked technical discipline or struggled with refined aesthetic harmony. ARZU EVENT bridges that gap by combining architectural design rigor with seamless hospitality.',
-            'storyImage' => 'https://images.unsplash.com/photo-1511578314322-379afb476865?auto=format&fit=crop&w=1200&q=80',
-            'storyStat1Value' => '650+',
-            'storyStat1Label' => 'Impeccably Executed Events',
-            'storyStat2Value' => 'Pan-India',
-            'storyStat2Label' => 'Destination Footprint',
-            'guaranteeTitle' => 'Zero-Stress Guarantee',
-            'guaranteeDesc' => 'Our hosts are guests at their own celebration. We shoulder every operational detail.',
-            'valuesEyebrow' => 'Guiding Ethos',
-            'valuesTitle' => 'Our Principles of Craftsmanship',
-            'coreValues' => [
+            'heroEyebrow' => 'Established in 2016 • Based in Kolkata • Serving Across India',
+            'heroTitle' => 'About Arzu Event',
+            'heroSubtitle' => 'Turning Dreams into Experiences. Creating Memories for a Lifetime.',
+            'heroSummary' => 'Headquartered in Kolkata and serving clients across India since 2016 — blending formal hospitality heritage, creative design vision, and dedicated on-site execution.',
+            'whoWeAreEyebrow' => 'Who We Are',
+            'whoWeAreTitle' => 'Creating Experiences That Become Cherished Memories',
+            'whoWeAreParagraphs' => [
+                'Arzu Event is a professional event management and wedding planning company headquartered in Kolkata, West Bengal, offering comprehensive event management services across India.',
+                'Established in 2016, Arzu Event brings together professional hospitality expertise, creative vision, meticulous planning and dedicated execution to transform ordinary occasions into extraordinary experiences.',
+                'From elegant weddings and breathtaking destination weddings to sophisticated corporate gatherings and memorable social celebrations, we approach every event with passion, professionalism and attention to detail.',
+                'We believe that every occasion tells a unique story. Our purpose is to understand your vision, bring your ideas to life and create experiences that reflect your personality, aspirations and expectations.',
+            ],
+            'whoWeAreQuote' => 'At Arzu Event, we don\'t just organise events — we create experiences that become cherished memories.',
+            'journeyEyebrow' => 'Our Journey',
+            'journeyMilestones' => [
                 [
-                    'title' => 'Bespoke Originality',
-                    'desc' => 'No copy-paste decor or off-the-shelf themes. Every stage, mandap, and lighting cue is engineered specifically for your venue proportions.',
+                    'badge' => '2016 • The Foundation',
+                    'text' => 'Established in 2016 under the leadership of Alauddin Sk and Sabana Azmi, uniting hospitality management expertise and dedicated event planning.',
                 ],
                 [
-                    'title' => 'Military Precision',
-                    'desc' => 'Minute-by-minute run-of-show cue sheets, dual backup generators, sound checks completed 3 hours before guest arrival, and zero last-minute chaos.',
+                    'badge' => 'Hospitality-First Approach',
+                    'text' => 'With a foundation rooted in hospitality, we combine creativity, personalised planning, professional coordination and service excellence.',
                 ],
                 [
-                    'title' => 'Radical Transparency',
-                    'desc' => 'Itemized pricing, direct vendor billing, no surprise invoices, and honest advisory on where to invest your budget for maximum visual impact.',
+                    'badge' => 'Kolkata to Pan India',
+                    'text' => 'Based in Kolkata and offering services across India, Arzu Event is committed to making every celebration distinctive, meaningful and memorable.',
                 ],
             ],
-            'ctaEyebrow' => 'Work With Us',
-            'ctaTitle' => 'Ready To Craft Something Iconic?',
-            'ctaSubtitle' => 'Schedule a consultation with our event planning team to discuss your upcoming wedding or corporate event.',
+            'storyEyebrow' => 'Who We Are & Our Journey',
+            'storyTitle' => 'A Journey of Passion, Professionalism and Excellence Since 2016',
+            'storyParagraph1' => 'Arzu Event is a professional event management and wedding planning company headquartered in Kolkata, West Bengal, offering comprehensive event management services across India. Established in 2016 under the leadership of Alauddin Sk and Sabana Azmi, Arzu Event brings together professional hospitality expertise, creative vision, meticulous planning and dedicated execution to transform ordinary occasions into extraordinary experiences.',
+            'storyParagraph2' => 'From elegant weddings and breathtaking destination weddings to sophisticated corporate gatherings and memorable social celebrations, we approach every event with passion, professionalism and attention to detail. We believe that every occasion tells a unique story — at Arzu Event, we don\'t just organise events, we create experiences that become cherished memories.',
+            'storyImage' => '/assets/founder-alauddin.jpg',
+            'storyStat1Value' => 'Since 2016',
+            'storyStat1Label' => 'Kolkata HQ • Hospitality Heritage',
+            'storyStat2Value' => 'Pan India',
+            'storyStat2Label' => 'Event & Wedding Coverage',
+            'guaranteeTitle' => 'Hospitality-Led Precision',
+            'guaranteeDesc' => 'Rooted in formal hotel management and 5-star hospitality training to deliver seamless guest experiences.',
+            'valuesEyebrow' => 'Our Core Values',
+            'valuesTitle' => 'Principles That Define Every Celebration',
+            'coreValues' => [
+                [
+                    'title' => 'Professionalism',
+                    'desc' => 'We believe in maintaining professional standards throughout every stage of event planning and execution.',
+                ],
+                [
+                    'title' => 'Creativity',
+                    'desc' => 'We embrace fresh ideas and thoughtful concepts to make every celebration unique.',
+                ],
+                [
+                    'title' => 'Integrity',
+                    'desc' => 'We value honesty, transparency and trust in our professional relationships.',
+                ],
+                [
+                    'title' => 'Commitment',
+                    'desc' => 'We approach every event with dedication, responsibility and attention to detail.',
+                ],
+                [
+                    'title' => 'Customer Satisfaction',
+                    'desc' => 'Our clients\' expectations and experiences remain at the heart of everything we do.',
+                ],
+            ],
+            'missionTitle' => 'Our Mission',
+            'missionDesc' => 'Our mission is to transform our clients\' visions into exceptional experiences through creative planning, professional management and dedicated execution. We strive to deliver personalised event solutions that reflect the individuality of every client while maintaining high standards of quality, professionalism and service excellence.',
+            'visionTitle' => 'Our Vision',
+            'visionDesc' => 'Our vision is to become one of India\'s most trusted and respected event management companies, recognised for creativity, innovation, hospitality excellence and customer satisfaction. We aspire to create meaningful experiences, build lasting client relationships and continuously raise the standards of professional event management.',
+            'leaders' => [
+                [
+                    'name' => 'Alauddin Sk',
+                    'role' => 'Founder & Managing Director',
+                    'qualification' => 'BBM & MBA in Hotel Management',
+                    'experience' => '5 Years with Starwood Hotels & Resorts & Marriott',
+                    'image' => '/assets/founder-alauddin.jpg',
+                    'bio' => [
+                        'Alauddin Sk is the Founder and Managing Director of Arzu Event, bringing a strong academic foundation and professional experience in the hospitality and service industries.',
+                        'Holding a Bachelor of Business Management (BBM) and a Master of Business Administration (MBA) in Hotel Management, he gained five years of professional hospitality experience with renowned hospitality brands, including Starwood Hotels & Resorts and Marriott, before establishing Arzu Event in 2016.',
+                        'His professional background in hospitality has shaped the company\'s approach to service excellence, operational management and customer satisfaction. As Managing Director, he provides strategic leadership, oversees business operations and guides the company\'s growth, with a focus on maintaining professional standards and delivering exceptional client experiences. His vision is to establish Arzu Event as a trusted name in the Indian event management industry through innovation, professionalism and personalised service.',
+                    ],
+                ],
+                [
+                    'name' => 'Sabana Azmi',
+                    'role' => 'Co-Founder & Managing Director',
+                    'qualification' => 'Wedding Planning & Event Execution',
+                    'experience' => 'Co-Founder Since 2016 • Execution & Coordination',
+                    'image' => '/assets/founder-sabana.jpg',
+                    'bio' => [
+                        'Sabana Azmi is the Co-Founder and Managing Director of Arzu Event and has been an integral part of the company\'s journey since its establishment in 2016.',
+                        'With a dedicated focus on wedding planning and event execution, she plays a key role in transforming creative concepts into beautifully coordinated celebrations. She leads the execution of wedding plans, ensuring that the various elements of each celebration come together through thoughtful coordination, careful planning and attention to detail.',
+                        'Her commitment to understanding clients\' expectations, personalised experiences and seamless event execution contributes to the company\'s approach to creating memorable celebrations. As Managing Director, she works towards ensuring that every wedding reflects the unique vision and aspirations of the client.',
+                    ],
+                ],
+            ],
+            'whatWeDo' => [
+                [
+                    'title' => 'Wedding Planning & Management',
+                    'desc' => 'We bring your dream wedding to life through personalised planning, creative concepts and professional coordination. From intimate ceremonies to grand celebrations, we focus on making every moment special.',
+                ],
+                [
+                    'title' => 'Destination Weddings',
+                    'desc' => 'Celebrate your love at a destination that reflects your dreams. Our destination wedding planning services bring together thoughtful arrangements, coordination and memorable experiences across India.',
+                ],
+                [
+                    'title' => 'Corporate Events',
+                    'desc' => 'We provide professional event management solutions for corporate gatherings, conferences, business celebrations and formal occasions, with a focus on organisation, professionalism and brand representation.',
+                ],
+                [
+                    'title' => 'Social Events & Celebrations',
+                    'desc' => 'From birthdays and anniversaries to private gatherings and special occasions, we help create personalised celebrations that bring people together and leave lasting memories.',
+                ],
+            ],
+            'whyChoose' => [
+                [
+                    'title' => 'Established Since 2016',
+                    'desc' => 'A dedicated journey in event management and wedding planning.',
+                ],
+                [
+                    'title' => 'Professional Hospitality Background',
+                    'desc' => 'Leadership supported by academic qualifications and experience with renowned hospitality brands.',
+                ],
+                [
+                    'title' => 'Personalised Event Planning',
+                    'desc' => 'Every event is approached according to the client\'s unique requirements and vision.',
+                ],
+                [
+                    'title' => 'Creative Approach',
+                    'desc' => 'Thoughtful concepts and attention to detail that make celebrations distinctive.',
+                ],
+                [
+                    'title' => 'Dedicated Event Execution',
+                    'desc' => 'Professional planning, coordination and management throughout the event.',
+                ],
+                [
+                    'title' => 'Pan India Services',
+                    'desc' => 'Event management solutions across India.',
+                ],
+                [
+                    'title' => 'Client-Centric Philosophy',
+                    'desc' => 'A commitment to understanding expectations and creating meaningful experiences.',
+                ],
+            ],
+            'presenceTitle' => 'Rooted in Kolkata. Creating Experiences Across India.',
+            'presenceDesc' => 'With our corporate office located in Kolkata, Arzu Event offers wedding planning and event management services across India. Whether you are planning a celebration in your hometown or dreaming of a destination wedding elsewhere in India, we are committed to bringing your vision to life.',
+            'ctaEyebrow' => 'Arzu Event • Your Vision. Our Expertise. Unforgettable Experiences.',
+            'ctaTitle' => 'Let\'s Create Something Extraordinary',
+            'ctaSubtitle' => 'Every unforgettable celebration begins with an idea. Share your vision with us, and together we can transform it into an experience worth remembering.',
         ],
     ];
 }
@@ -808,6 +980,114 @@ function seedInitialData(PDO $pdo) {
     $insertBrand = $pdo->prepare("INSERT INTO brands (brand_name, category, logo_url, display_order) VALUES (?, ?, ?, ?)");
     foreach ($brands as $b) {
         $insertBrand->execute([$b['brand_name'], $b['category'], $b['logo_url'], $b['display_order']]);
+    }
+}
+
+function ensureBillingSchemaColumns(PDO $pdo): void {
+    $isSqlite = (DB_DRIVER === 'sqlite');
+    $longTextType = $isSqlite ? 'TEXT' : 'LONGTEXT';
+
+    $desired = [
+        'projects' => [
+            'is_published' => 'INTEGER DEFAULT 1',
+        ],
+        'clients' => [
+            'client_type' => "VARCHAR(30) DEFAULT 'corporate'",
+            'designation' => 'VARCHAR(120)',
+            'company_logo' => 'TEXT',
+            'pincode' => 'VARCHAR(20)',
+        ],
+        'billing_events' => [
+            'client_name' => 'VARCHAR(150)',
+            'total_billed' => 'DECIMAL(12,2) DEFAULT 0',
+            'total_received' => 'DECIMAL(12,2) DEFAULT 0',
+            'total_expenses' => 'DECIMAL(12,2) DEFAULT 0',
+        ],
+        'quotations' => [
+            'quotation_type' => "VARCHAR(40) DEFAULT 'quotation'",
+            'quotation_date' => 'VARCHAR(50)',
+            'client_name' => 'VARCHAR(150)',
+            'client_company' => 'VARCHAR(150)',
+            'client_phone' => 'VARCHAR(40)',
+            'client_email' => 'VARCHAR(120)',
+            'client_address' => 'TEXT',
+            'client_gstin' => 'VARCHAR(30)',
+            'event_title' => 'VARCHAR(200)',
+            'venue' => 'VARCHAR(200)',
+            'event_date' => 'VARCHAR(50)',
+            'discount_amount' => 'DECIMAL(12,2) DEFAULT 0',
+            'taxable_amount' => 'DECIMAL(12,2) DEFAULT 0',
+            'advance_percent_required' => 'DECIMAL(5,2) DEFAULT 50.00',
+            'estimated_vendor_cost' => 'DECIMAL(12,2) DEFAULT 0',
+            'terms_and_conditions' => 'TEXT',
+            'bank_name' => 'VARCHAR(150)',
+            'account_no' => 'VARCHAR(80)',
+            'branch_ifsc' => 'VARCHAR(40)',
+            'advance_paid_amount' => 'DECIMAL(12,2) DEFAULT 0',
+            'advance_payment_date' => 'VARCHAR(50)',
+            'advance_payment_mode' => 'VARCHAR(80)',
+            'advance_payment_ref' => 'VARCHAR(120)',
+            'converted_invoice_id' => 'INTEGER',
+        ],
+        'invoices' => [
+            'invoice_date' => 'VARCHAR(50)',
+            'event_date' => 'VARCHAR(50)',
+            'bill_to' => 'VARCHAR(200)',
+            'address' => 'TEXT',
+            'gstin' => 'VARCHAR(30)',
+            'hotel' => 'VARCHAR(200)',
+            'location' => 'VARCHAR(200)',
+            'place_of_supply' => 'VARCHAR(100)',
+            'reverse_charge' => "VARCHAR(20) DEFAULT 'NO'",
+            'taxable_amount' => 'DECIMAL(12,2) DEFAULT 0',
+            'cgst' => 'DECIMAL(12,2) DEFAULT 0',
+            'sgst' => 'DECIMAL(12,2) DEFAULT 0',
+            'total_tax' => 'DECIMAL(12,2) DEFAULT 0',
+            'total_amount_after_tax' => 'DECIMAL(12,2) DEFAULT 0',
+            'amount_in_words' => 'TEXT',
+            'bank_name' => 'VARCHAR(150)',
+            'account_no' => 'VARCHAR(80)',
+            'branch_ifsc' => 'VARCHAR(40)',
+            'estimated_vendor_cost' => 'DECIMAL(12,2) DEFAULT 0',
+        ],
+        'expenses' => [
+            'event_name' => 'VARCHAR(200)',
+            'quotation_no' => 'VARCHAR(50)',
+            'invoice_no' => 'VARCHAR(50)',
+        ],
+    ];
+
+    foreach ($desired as $table => $columns) {
+        $existing = [];
+        if ($isSqlite) {
+            $st = $pdo->query("PRAGMA table_info($table)");
+            foreach ($st->fetchAll() as $row) {
+                $existing[strtolower((string)$row['name'])] = true;
+            }
+        } else {
+            $st = $pdo->prepare("SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ?");
+            $st->execute([DB_NAME, $table]);
+            foreach ($st->fetchAll() as $row) {
+                $existing[strtolower((string)$row['COLUMN_NAME'])] = true;
+            }
+        }
+
+        foreach ($columns as $colName => $colDef) {
+            if (!isset($existing[strtolower($colName)])) {
+                $pdo->exec("ALTER TABLE $table ADD COLUMN $colName $colDef");
+            }
+        }
+    }
+
+    if (!$isSqlite) {
+        try {
+            $pdo->exec("ALTER TABLE quotations MODIFY COLUMN items_json $longTextType");
+            $pdo->exec("ALTER TABLE invoices MODIFY COLUMN items_json $longTextType");
+            $pdo->exec("ALTER TABLE billing_settings MODIFY COLUMN setting_value $longTextType");
+            $pdo->exec("ALTER TABLE clients MODIFY COLUMN company_logo $longTextType");
+        } catch (Exception $e) {
+            error_log("MySQL LONGTEXT upgrade skipped: " . $e->getMessage());
+        }
     }
 }
 

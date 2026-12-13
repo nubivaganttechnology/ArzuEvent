@@ -30,9 +30,9 @@ export default function CelebrationCanvas({ mode = 'none' }) {
     resize();
     window.addEventListener('resize', resize);
 
-    const fireworkColors = ['#FFE599', '#DFC47D', '#FF9F43', '#FF5E7E'];
-    const petalColors = ['#F59E0B', '#EA580C', '#E11D48', '#FBBF24'];
-    const confettiColors = ['#F3DFA2', '#DFC47D', '#FDE68A', '#FFFBEB'];
+    const fireworkColors = ['#93C5FD', '#60A5FA', '#38BDF8', '#DBEAFE'];
+    const petalColors = ['#60A5FA', '#3B82F6', '#93C5FD', '#E0F2FE'];
+    const confettiColors = ['#DBEAFE', '#93C5FD', '#60A5FA', '#F0F9FF'];
 
     const sparks = [];
     const bursts = [];
@@ -69,7 +69,7 @@ export default function CelebrationCanvas({ mode = 'none' }) {
           life: 1,
           decay: 0.018 + Math.random() * 0.015,
           size: 1.4 + Math.random() * 1.8,
-          color: Math.random() > 0.35 ? '#FFE599' : '#FFAD42'
+          color: Math.random() > 0.35 ? '#93C5FD' : '#3B82F6'
         });
       }
     };

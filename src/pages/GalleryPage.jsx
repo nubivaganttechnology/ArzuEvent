@@ -5,6 +5,7 @@ import VideoModal from '../components/common/VideoModal';
 import ReadyCtaBanner from '../components/common/ReadyCtaBanner';
 import { BrandSealCard } from '../components/common/BrandSealCard';
 import CelebrationCanvas from '../components/common/CelebrationCanvas';
+import JourneyBridge from '../components/common/JourneyBridge';
 import SEOHead from '../components/common/SEOHead';
 
 export default function GalleryPage({ onOpenQuote }) {
@@ -76,17 +77,17 @@ export default function GalleryPage({ onOpenQuote }) {
   };
 
   return (
-    <div className="pt-16 sm:pt-20 bg-ivory-100">
+    <div className="pt-16 sm:pt-20 bg-ivory-100 overflow-x-hidden">
       <SEOHead
-        title="Event Portfolio & Gallery | ARZU EVENT"
-        description="Browse ARZU EVENT's curated portfolio of royal destination weddings in Udaipur & Jaipur, global corporate summits, 4K film teasers, and client reviews."
-        keywords="ARZU EVENT portfolio, luxury wedding gallery India, corporate summit showcase, destination wedding photos Udaipur Goa"
+        title="Event Gallery | ARZU EVENT"
+        description="Browse ARZU EVENT's curated gallery of royal destination weddings in Udaipur & Jaipur, global corporate summits, 4K film teasers, and client reviews."
+        keywords="ARZU EVENT gallery, luxury wedding gallery India, corporate summit showcase, destination wedding photos Udaipur Goa"
         canonicalPath="/gallery"
         image="/assets/hero-baraat.jpg"
         structuredData={{
           '@context': 'https://schema.org',
           '@type': 'CollectionPage',
-          name: 'ARZU EVENT Signature Portfolio',
+          name: 'ARZU EVENT Signature Gallery',
           url: 'https://arzuevent.com/gallery'
         }}
       />
@@ -110,12 +111,12 @@ export default function GalleryPage({ onOpenQuote }) {
         <div className="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-24 text-center animate-fadeUp">
           <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-gold-400/40 bg-black/50 backdrop-blur-md mb-4">
             <Sparkles className="w-3.5 h-3.5 text-gold-300" />
-            <span className="text-[11px] uppercase tracking-[0.25em] text-gold-200 font-bold">Comprehensive Event Portfolio</span>
+            <span className="text-[11px] uppercase tracking-[0.25em] text-gold-200 font-bold">Comprehensive Event Gallery</span>
           </div>
           <h1 className="font-serif text-3xl sm:text-5xl md:text-6xl font-bold text-white mb-3 leading-tight">
-            Witness the Art of the <span className="gold-gradient-text italic font-semibold">Moment</span>
+            Witness the Art of the <span className="text-transparent bg-clip-text bg-gradient-to-r from-sky-200 via-blue-300 to-cyan-200 italic font-semibold">Moment</span>
           </h1>
-          <p className="text-stone-300 text-sm sm:text-base max-w-2xl mx-auto font-light leading-relaxed">
+          <p className="text-slate-300 text-sm sm:text-base max-w-2xl mx-auto font-light leading-relaxed">
             A verified chronicle of high-stakes corporate conventions, royal palace destination nuptials, and lavish celebrations executed across India and abroad.
           </p>
 
@@ -123,15 +124,15 @@ export default function GalleryPage({ onOpenQuote }) {
           <div className="mt-8 flex flex-col items-center gap-3">
             
             {/* Category Pills */}
-            <div className="flex flex-wrap items-center justify-center gap-2">
+            <div className="flex overflow-x-auto no-scrollbar sm:flex-wrap items-center sm:justify-center gap-2 w-full -mx-4 px-4 sm:mx-0 sm:px-0 pb-1 sm:pb-0">
               {categories.map((c) => (
                 <button
                   key={c.id}
                   onClick={() => setActiveCategory(c.id)}
-                  className={`px-5 py-2 rounded-full text-xs font-bold tracking-wide transition-all ${
+                  className={`shrink-0 px-4 sm:px-5 py-2 rounded-full text-xs font-bold tracking-wide transition-all whitespace-nowrap ${
                     activeCategory === c.id
-                      ? 'bg-gradient-to-r from-champagne-200 via-gold-300 to-gold-400 text-charcoal-950 shadow-lg'
-                      : 'bg-white/10 text-stone-200 hover:text-gold-300 hover:border-gold-400/50 border border-white/15 backdrop-blur-md'
+                      ? 'bg-gradient-to-r from-blue-600 to-sky-500 text-white shadow-lg border border-sky-300/40'
+                      : 'bg-white/15 text-slate-100 hover:text-white hover:border-sky-300/60 border border-white/25 backdrop-blur-md'
                   }`}
                 >
                   {c.label}
@@ -147,8 +148,8 @@ export default function GalleryPage({ onOpenQuote }) {
                   onClick={() => setActiveType(t.id)}
                   className={`px-3 sm:px-4 py-1.5 rounded-full text-[11px] font-bold uppercase tracking-wider transition-all ${
                     activeType === t.id
-                      ? 'bg-gold-400 text-charcoal-950 shadow-sm'
-                      : 'text-stone-300 hover:text-white'
+                      ? 'bg-blue-600 text-white shadow-sm'
+                      : 'text-slate-200 hover:text-white'
                   }`}
                 >
                   {t.label}
@@ -172,9 +173,11 @@ export default function GalleryPage({ onOpenQuote }) {
             </h2>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4 items-center justify-center">
+          <div className="flex overflow-x-auto no-scrollbar snap-x gap-3 -mx-3 px-3 pb-1 md:mx-0 md:px-0 md:pb-0 md:grid md:grid-cols-5 md:gap-4 items-center">
             {brands.map((b) => (
-              <BrandSealCard key={b.id || b.brand_name} brand={b} />
+              <div key={b.id || b.brand_name} className="w-[46%] min-w-[145px] shrink-0 snap-start md:w-auto md:min-w-0">
+                <BrandSealCard brand={b} />
+              </div>
             ))}
           </div>
         </div>
@@ -279,7 +282,7 @@ export default function GalleryPage({ onOpenQuote }) {
                         openProjectModal(item);
                       }
                     }}
-                    className="w-full py-2.5 rounded-xl bg-ivory-50 hover:bg-charcoal-900 text-charcoal-900 hover:text-white font-bold text-xs uppercase tracking-wider transition-all duration-300 flex items-center justify-center gap-2 border border-champagne-300 shadow-sm"
+                    className="w-full py-2.5 rounded-xl bg-blue-50 hover:bg-blue-600 text-blue-800 hover:text-white font-bold text-xs uppercase tracking-wider transition-all duration-300 flex items-center justify-center gap-2 border border-blue-200 shadow-sm"
                   >
                     {item.type === 'video' ? (
                       <>
@@ -317,9 +320,14 @@ export default function GalleryPage({ onOpenQuote }) {
           </p>
         </div>
 
-        <div className={`grid grid-cols-1 gap-6 ${reviews.length === 4 ? 'md:grid-cols-2 lg:grid-cols-4' : reviews.length === 2 ? 'md:grid-cols-2' : 'md:grid-cols-3'}`}>
+        <div className="flex items-center justify-between md:hidden text-[11px] font-bold text-blue-700 mb-2">
+          <span>Client Testimonials</span>
+          <span>Swipe →</span>
+        </div>
+
+        <div className={`flex overflow-x-auto snap-x snap-mandatory gap-4 pb-3 -mx-4 px-4 md:mx-0 md:px-0 md:pb-0 no-scrollbar md:grid md:gap-6 ${reviews.length === 4 ? 'md:grid-cols-2 lg:grid-cols-4' : reviews.length === 2 ? 'md:grid-cols-2' : 'md:grid-cols-3'}`}>
           {reviews.map((rev) => (
-            <div key={rev.id} className="p-6 sm:p-7 rounded-3xl bg-white border border-champagne-300 shadow-lg flex flex-col justify-between space-y-4">
+            <div key={rev.id} className="w-[82%] max-w-[330px] shrink-0 snap-center md:w-auto md:max-w-none p-5 sm:p-7 rounded-3xl bg-white border border-champagne-300 shadow-lg flex flex-col justify-between space-y-4">
               <div>
                 {/* 5-Star Rating */}
                 <div className="flex items-center gap-1 text-gold-600 mb-3">
@@ -357,13 +365,13 @@ export default function GalleryPage({ onOpenQuote }) {
       {/* 5. MULTI-PHOTO PROJECT MODAL */}
       {selectedProject && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-charcoal-950/90 backdrop-blur-md animate-fadeIn">
-          <div className="relative w-full max-w-5xl bg-white rounded-3xl overflow-hidden shadow-2xl border border-champagne-300 flex flex-col max-h-[92vh]">
+          <div className="relative w-full max-w-5xl bg-white rounded-3xl overflow-y-auto shadow-2xl border border-champagne-300 flex flex-col max-h-[92vh]">
             
             {/* Modal Header */}
             <div className="p-4 sm:p-6 border-b border-champagne-200 flex items-center justify-between gap-3 bg-ivory-50">
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-widest uppercase bg-gold-700 text-white">
+                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-widest uppercase bg-blue-600 text-white">
                     {selectedProject.category}
                   </span>
                   <span className="text-xs font-semibold text-charcoal-800 truncate">
@@ -471,10 +479,13 @@ export default function GalleryPage({ onOpenQuote }) {
         />
       )}
 
-      {/* 7. READY TO WORK WITH US? CTA BANNER */}
+      {/* 6.5 CONNECTED JOURNEY BRIDGE */}
       <div className="mt-16">
-        <ReadyCtaBanner onOpenQuote={onOpenQuote} />
+        <JourneyBridge current="gallery" />
       </div>
+
+      {/* 7. READY TO WORK WITH US? CTA BANNER */}
+      <ReadyCtaBanner onOpenQuote={onOpenQuote} />
 
     </div>
   );

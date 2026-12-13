@@ -55,6 +55,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['cms_section'])) {
             'address' => trim($_POST['address'] ?? ''),
             'googleMapsUrl' => trim($_POST['googleMapsUrl'] ?? ''),
             'hours' => trim($_POST['hours'] ?? ''),
+            'footerBio' => trim($_POST['footerBio'] ?? ''),
             'experienceYears' => trim($_POST['experienceYears'] ?? ''),
             'eventsOrganized' => trim($_POST['eventsOrganized'] ?? ''),
             'partnerVenues' => trim($_POST['partnerVenues'] ?? ''),
@@ -170,14 +171,45 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['cms_section'])) {
         }
         $heroScenes = [];
         foreach ($_POST['hero_scenes'] ?? [] as $idx => $hs) {
-            $src = trim($hs['src'] ?? '');
+            $src = sanitizeSafeUrl(trim($hs['src'] ?? ''));
+            $origSrc = trim($hs['orig_src'] ?? '');
+            $uploadedNew = false;
+
+            if (isset($_FILES['hero_scene_files']['error'][$idx]) && $_FILES['hero_scene_files']['error'][$idx] === UPLOAD_ERR_OK) {
+                $hsFile = [
+                    'name'     => $_FILES['hero_scene_files']['name'][$idx] ?? '',
+                    'type'     => $_FILES['hero_scene_files']['type'][$idx] ?? '',
+                    'tmp_name' => $_FILES['hero_scene_files']['tmp_name'][$idx] ?? '',
+                    'error'    => $_FILES['hero_scene_files']['error'][$idx] ?? UPLOAD_ERR_NO_FILE,
+                    'size'     => $_FILES['hero_scene_files']['size'][$idx] ?? 0,
+                ];
+                $savedHs = validateAndSaveImageUpload($hsFile, UPLOAD_DIR . 'cms/', 'hero_' . $idx);
+                if ($savedHs !== null) {
+                    $src = UPLOAD_URL . 'cms/' . $savedHs;
+                    $uploadedNew = true;
+                }
+            }
+
             if ($src === '') continue;
+
+            // Keep legacy webp ONLY when unchanged and pointing to a matching .webp twin
+            $webp = trim($hs['webp'] ?? '');
+            if ($uploadedNew || $src !== $origSrc || $webp === '') {
+                $webp = $src;
+            }
+
+            $allowedEffects = ['none', 'pyro', 'petals', 'confetti'];
+            $effect = trim($hs['effect'] ?? 'none');
+            if (!in_array($effect, $allowedEffects, true)) {
+                $effect = 'none';
+            }
+
             $heroScenes[] = [
                 'src' => $src,
-                'webp' => trim($hs['webp'] ?? $src),
+                'webp' => $webp,
                 'alt' => trim($hs['alt'] ?? ''),
                 'label' => trim($hs['label'] ?? ''),
-                'effect' => trim($hs['effect'] ?? 'none'),
+                'effect' => $effect,
             ];
         }
 
@@ -201,28 +233,93 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['cms_section'])) {
             if (trim($cv['title'] ?? '') === '') continue;
             $coreValues[] = ['title' => trim($cv['title']), 'desc' => trim($cv['desc'] ?? '')];
         }
-        $aboutContent = [
+
+        $leadersIn = $_POST['leaders'] ?? [];
+        $leadersOut = [];
+        foreach ($leadersIn as $lIdx => $ld) {
+            $lname = trim($ld['name'] ?? '');
+            if ($lname === '') continue;
+            $lImg = sanitizeSafeUrl(trim($ld['image'] ?? ''));
+            if (isset($_FILES['leader_files']['error'][$lIdx]) && $_FILES['leader_files']['error'][$lIdx] === UPLOAD_ERR_OK) {
+                $ldFile = [
+                    'name'     => $_FILES['leader_files']['name'][$lIdx] ?? '',
+                    'type'     => $_FILES['leader_files']['type'][$lIdx] ?? '',
+                    'tmp_name' => $_FILES['leader_files']['tmp_name'][$lIdx] ?? '',
+                    'error'    => $_FILES['leader_files']['error'][$lIdx] ?? UPLOAD_ERR_NO_FILE,
+                    'size'     => $_FILES['leader_files']['size'][$lIdx] ?? 0,
+                ];
+                $savedLd = validateAndSaveImageUpload($ldFile, UPLOAD_DIR . 'cms/', 'leader_' . $lIdx);
+                if ($savedLd !== null) {
+                    $lImg = UPLOAD_URL . 'cms/' . $savedLd;
+                }
+            }
+            $bioLines = array_values(array_filter(array_map('trim', preg_split('/\r\n|\r|\n/', $ld['bio_text'] ?? ''))));
+            $leadersOut[] = [
+                'name' => $lname,
+                'role' => trim($ld['role'] ?? ''),
+                'qualification' => trim($ld['qualification'] ?? ''),
+                'experience' => trim($ld['experience'] ?? ''),
+                'image' => $lImg,
+                'bio' => $bioLines,
+            ];
+        }
+
+        $whatWeDoOut = [];
+        foreach ($_POST['what_we_do'] ?? [] as $wwd) {
+            if (trim($wwd['title'] ?? '') === '') continue;
+            $whatWeDoOut[] = ['title' => trim($wwd['title']), 'desc' => trim($wwd['desc'] ?? '')];
+        }
+
+        $whyChooseOut = [];
+        foreach ($_POST['why_choose'] ?? [] as $wc) {
+            if (trim($wc['title'] ?? '') === '') continue;
+            $whyChooseOut[] = ['title' => trim($wc['title']), 'desc' => trim($wc['desc'] ?? '')];
+        }
+
+        $whoParagraphs = array_values(array_filter(array_map('trim', preg_split('/\r\n|\r|\n/', $_POST['about_whoWeAreParagraphs_text'] ?? ''))));
+
+        $milestonesOut = [];
+        foreach ($_POST['journey_milestones'] ?? [] as $jm) {
+            if (trim($jm['badge'] ?? '') === '' && trim($jm['text'] ?? '') === '') continue;
+            $milestonesOut[] = ['badge' => trim($jm['badge'] ?? ''), 'text' => trim($jm['text'] ?? '')];
+        }
+
+        $aboutContent = array_merge($site['about_content'] ?? [], [
             'heroEyebrow' => trim($_POST['about_heroEyebrow'] ?? ''),
             'heroTitle' => trim($_POST['about_heroTitle'] ?? ''),
             'heroSubtitle' => trim($_POST['about_heroSubtitle'] ?? ''),
+            'heroSummary' => trim($_POST['about_heroSummary'] ?? ($site['about_content']['heroSummary'] ?? '')),
+            'whoWeAreTitle' => trim($_POST['about_whoWeAreTitle'] ?? ($site['about_content']['whoWeAreTitle'] ?? '')),
+            'whoWeAreParagraphs' => !empty($whoParagraphs) ? $whoParagraphs : ($site['about_content']['whoWeAreParagraphs'] ?? []),
+            'whoWeAreQuote' => trim($_POST['about_whoWeAreQuote'] ?? ($site['about_content']['whoWeAreQuote'] ?? '')),
+            'journeyMilestones' => !empty($milestonesOut) ? $milestonesOut : ($site['about_content']['journeyMilestones'] ?? []),
             'storyEyebrow' => trim($_POST['about_storyEyebrow'] ?? ''),
             'storyTitle' => trim($_POST['about_storyTitle'] ?? ''),
             'storyParagraph1' => trim($_POST['about_storyParagraph1'] ?? ''),
             'storyParagraph2' => trim($_POST['about_storyParagraph2'] ?? ''),
-            'storyImage' => handleAdminImageUpload('about_story_file', $_POST['about_storyImage'] ?? $site['about_content']['storyImage']),
+            'storyImage' => handleAdminImageUpload('about_story_file', $_POST['about_storyImage'] ?? ($site['about_content']['storyImage'] ?? '')),
             'storyStat1Value' => trim($_POST['about_storyStat1Value'] ?? ''),
             'storyStat1Label' => trim($_POST['about_storyStat1Label'] ?? ''),
             'storyStat2Value' => trim($_POST['about_storyStat2Value'] ?? ''),
             'storyStat2Label' => trim($_POST['about_storyStat2Label'] ?? ''),
             'guaranteeTitle' => trim($_POST['about_guaranteeTitle'] ?? ''),
             'guaranteeDesc' => trim($_POST['about_guaranteeDesc'] ?? ''),
+            'missionTitle' => trim($_POST['about_missionTitle'] ?? ($site['about_content']['missionTitle'] ?? 'Our Mission')),
+            'missionDesc' => trim($_POST['about_missionDesc'] ?? ($site['about_content']['missionDesc'] ?? '')),
+            'visionTitle' => trim($_POST['about_visionTitle'] ?? ($site['about_content']['visionTitle'] ?? 'Our Vision')),
+            'visionDesc' => trim($_POST['about_visionDesc'] ?? ($site['about_content']['visionDesc'] ?? '')),
+            'leaders' => !empty($leadersOut) ? $leadersOut : ($site['about_content']['leaders'] ?? []),
+            'whatWeDo' => !empty($whatWeDoOut) ? $whatWeDoOut : ($site['about_content']['whatWeDo'] ?? []),
+            'whyChoose' => !empty($whyChooseOut) ? $whyChooseOut : ($site['about_content']['whyChoose'] ?? []),
             'valuesEyebrow' => trim($_POST['about_valuesEyebrow'] ?? ''),
             'valuesTitle' => trim($_POST['about_valuesTitle'] ?? ''),
             'coreValues' => $coreValues,
+            'presenceTitle' => trim($_POST['about_presenceTitle'] ?? ($site['about_content']['presenceTitle'] ?? '')),
+            'presenceDesc' => trim($_POST['about_presenceDesc'] ?? ($site['about_content']['presenceDesc'] ?? '')),
             'ctaEyebrow' => trim($_POST['about_ctaEyebrow'] ?? ''),
             'ctaTitle' => trim($_POST['about_ctaTitle'] ?? ''),
             'ctaSubtitle' => trim($_POST['about_ctaSubtitle'] ?? ''),
-        ];
+        ]);
         upsertWebsiteContent($pdo, 'about_content', $aboutContent);
 
         $msg = 'Home Page and About Page content saved to database.';
@@ -350,6 +447,10 @@ $about = $site['about_content'];
     <div>
       <label class="block text-xs font-bold text-slate-700 mb-1">Working Hours</label>
       <input type="text" name="hours" value="<?= htmlspecialchars($company['hours']) ?>" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-sm">
+    </div>
+    <div class="md:col-span-2">
+      <label class="block text-xs font-bold text-slate-700 mb-1">Footer Company Bio</label>
+      <textarea name="footerBio" rows="2" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-sm"><?= htmlspecialchars($company['footerBio'] ?? 'Full-service luxury event architecture — delivering high-impact corporate summits, product reveals, and royal destination weddings across India.') ?></textarea>
     </div>
     <div>
       <label class="block text-xs font-bold text-slate-700 mb-1">Google Maps Link</label>
@@ -603,22 +704,45 @@ $about = $site['about_content'];
     </div>
 
     <div class="pt-3">
-      <div class="flex items-center justify-between mb-2">
-        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700">Hero Slides</h3>
-        <button type="button" onclick="addHeroSlide()" class="px-3 py-1 rounded-lg bg-slate-900 hover:bg-amber-600 text-white text-[11px] font-bold transition">+ Add Slide</button>
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+        <div>
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700">Home Hero Shuffling Slides</h3>
+          <p class="text-[11px] text-slate-500">Upload a new photo, change URL, edit label/effect, or remove any slide, then click Save below.</p>
+        </div>
+        <button type="button" onclick="addHeroSlide()" class="px-3.5 py-1.5 rounded-lg bg-slate-900 hover:bg-amber-600 text-white text-[11px] font-bold transition">+ Add Slide</button>
       </div>
-      <div id="hero-slides-list" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+      <div id="hero-slides-list" class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <?php foreach ($home['heroScenes'] ?? [] as $i => $hs): ?>
-        <div class="cms-removable-item p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+        <div class="cms-removable-item p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
           <div class="flex items-center justify-between">
-            <span class="text-[10px] font-bold uppercase text-slate-500">Slide #<?= $i + 1 ?></span>
-            <button type="button" onclick="removeCmsItem(this)" class="px-2 py-0.5 rounded bg-red-50 hover:bg-red-600 text-red-700 hover:text-white border border-red-200 text-[10px] font-bold transition">Remove</button>
+            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-600">Slide #<?= $i + 1 ?></span>
+            <button type="button" onclick="removeCmsItem(this)" class="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-600 text-red-700 hover:text-white border border-red-200 text-[10px] font-bold transition">Remove</button>
           </div>
-          <input type="text" name="hero_scenes[<?= $i ?>][label]" value="<?= htmlspecialchars($hs['label']) ?>" placeholder="Label" class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-xs font-semibold">
-          <input type="text" name="hero_scenes[<?= $i ?>][src]" value="<?= htmlspecialchars($hs['src']) ?>" placeholder="Image path" class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-xs">
+          <div class="flex items-start gap-3">
+            <img src="<?= htmlspecialchars($hs['src']) ?>" alt="Slide preview" width="96" height="64" style="width:96px;height:64px;object-fit:cover;flex-shrink:0;" class="w-24 h-16 rounded-xl object-cover border border-slate-300 bg-slate-200 shrink-0">
+            <div class="flex-1 min-w-0 space-y-1.5">
+              <input type="text" name="hero_scenes[<?= $i ?>][label]" value="<?= htmlspecialchars($hs['label']) ?>" placeholder="Slide Label (e.g. 01 • Royal Palace)" class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-xs font-semibold">
+              <input type="text" name="hero_scenes[<?= $i ?>][src]" value="<?= htmlspecialchars($hs['src']) ?>" placeholder="Image URL or /uploads/..." class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-xs">
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 items-center">
+            <div>
+              <label class="block text-[10px] font-bold uppercase text-slate-500 mb-0.5">Upload Replacement Photo</label>
+              <input type="file" name="hero_scene_files[<?= $i ?>]" accept="image/*" class="w-full text-[11px] text-slate-600">
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold uppercase text-slate-500 mb-0.5">Particle Effect</label>
+              <select name="hero_scenes[<?= $i ?>][effect]" class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-xs">
+                <option value="none" <?= ($hs['effect'] ?? 'none') === 'none' ? 'selected' : '' ?>>Clean Stage (No Particles)</option>
+                <option value="pyro" <?= ($hs['effect'] ?? '') === 'pyro' ? 'selected' : '' ?>>Cold Pyro Sparkles</option>
+                <option value="petals" <?= ($hs['effect'] ?? '') === 'petals' ? 'selected' : '' ?>>Floral Petals</option>
+                <option value="confetti" <?= ($hs['effect'] ?? '') === 'confetti' ? 'selected' : '' ?>>Celebration Confetti</option>
+              </select>
+            </div>
+          </div>
+          <input type="text" name="hero_scenes[<?= $i ?>][alt]" value="<?= htmlspecialchars($hs['alt'] ?? '') ?>" placeholder="SEO Alt Description (optional)" class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-[11px]">
+          <input type="hidden" name="hero_scenes[<?= $i ?>][orig_src]" value="<?= htmlspecialchars($hs['src']) ?>">
           <input type="hidden" name="hero_scenes[<?= $i ?>][webp]" value="<?= htmlspecialchars($hs['webp'] ?? $hs['src']) ?>">
-          <input type="hidden" name="hero_scenes[<?= $i ?>][alt]" value="<?= htmlspecialchars($hs['alt'] ?? '') ?>">
-          <input type="hidden" name="hero_scenes[<?= $i ?>][effect]" value="<?= htmlspecialchars($hs['effect'] ?? 'none') ?>">
         </div>
         <?php endforeach; ?>
       </div>
@@ -631,7 +755,83 @@ $about = $site['about_content'];
       <input type="text" name="about_heroEyebrow" value="<?= htmlspecialchars($about['heroEyebrow']) ?>" placeholder="Hero Eyebrow" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-sm">
       <input type="text" name="about_heroTitle" value="<?= htmlspecialchars($about['heroTitle']) ?>" placeholder="Hero Title" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-sm">
     </div>
-    <textarea name="about_heroSubtitle" rows="2" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-sm"><?= htmlspecialchars($about['heroSubtitle']) ?></textarea>
+    <textarea name="about_heroSubtitle" rows="2" placeholder="Hero Tagline" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-sm"><?= htmlspecialchars($about['heroSubtitle']) ?></textarea>
+    <textarea name="about_heroSummary" rows="2" placeholder="Hero Summary" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-xs"><?= htmlspecialchars($about['heroSummary'] ?? '') ?></textarea>
+
+    <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+      <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700">Who We Are &amp; Journey Milestones</h3>
+      <input type="text" name="about_whoWeAreTitle" value="<?= htmlspecialchars($about['whoWeAreTitle'] ?? '') ?>" placeholder="Who We Are Title" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-sm font-bold">
+      <textarea name="about_whoWeAreParagraphs_text" rows="4" placeholder="Who We Are Paragraphs (one per line)" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs"><?= htmlspecialchars(implode("\n", $about['whoWeAreParagraphs'] ?? [])) ?></textarea>
+      <input type="text" name="about_whoWeAreQuote" value="<?= htmlspecialchars($about['whoWeAreQuote'] ?? '') ?>" placeholder="Highlighted Brand Quote" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs italic">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <?php foreach ($about['journeyMilestones'] ?? [] as $mIdx => $jm): ?>
+        <div class="p-3 rounded-xl bg-white border border-slate-200 space-y-1.5">
+          <input type="text" name="journey_milestones[<?= $mIdx ?>][badge]" value="<?= htmlspecialchars($jm['badge'] ?? '') ?>" placeholder="Milestone Badge" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-300 text-xs font-bold">
+          <textarea name="journey_milestones[<?= $mIdx ?>][text]" rows="3" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-300 text-xs"><?= htmlspecialchars($jm['text'] ?? '') ?></textarea>
+        </div>
+        <?php endforeach; ?>
+      </div>
+    </div>
+
+    <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+      <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700">Leadership / Founders</h3>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <?php foreach ($about['leaders'] ?? [] as $lIdx => $ld): ?>
+        <div class="p-4 rounded-xl bg-white border border-slate-200 space-y-2">
+          <div class="grid grid-cols-2 gap-2">
+            <input type="text" name="leaders[<?= $lIdx ?>][name]" value="<?= htmlspecialchars($ld['name'] ?? '') ?>" placeholder="Full Name" class="px-3 py-2 rounded-lg bg-slate-50 border border-slate-300 text-xs font-bold">
+            <input type="text" name="leaders[<?= $lIdx ?>][role]" value="<?= htmlspecialchars($ld['role'] ?? '') ?>" placeholder="Role / Designation" class="px-3 py-2 rounded-lg bg-slate-50 border border-slate-300 text-xs">
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <input type="text" name="leaders[<?= $lIdx ?>][qualification]" value="<?= htmlspecialchars($ld['qualification'] ?? '') ?>" placeholder="Qualification / Focus" class="px-3 py-2 rounded-lg bg-slate-50 border border-slate-300 text-xs">
+            <input type="text" name="leaders[<?= $lIdx ?>][experience]" value="<?= htmlspecialchars($ld['experience'] ?? '') ?>" placeholder="Experience Tag" class="px-3 py-2 rounded-lg bg-slate-50 border border-slate-300 text-xs">
+          </div>
+          <div class="flex items-center gap-2">
+            <input type="text" name="leaders[<?= $lIdx ?>][image]" value="<?= htmlspecialchars($ld['image'] ?? '') ?>" placeholder="Photo URL" class="flex-1 px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-300 text-xs">
+            <input type="file" name="leader_files[<?= $lIdx ?>]" accept="image/*" class="w-40 text-xs">
+          </div>
+          <textarea name="leaders[<?= $lIdx ?>][bio_text]" rows="4" placeholder="Bio paragraphs (one per line)" class="w-full px-3 py-2 rounded-lg bg-slate-50 border border-slate-300 text-xs"><?= htmlspecialchars(implode("\n", $ld['bio'] ?? [])) ?></textarea>
+        </div>
+        <?php endforeach; ?>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+        <input type="text" name="about_missionTitle" value="<?= htmlspecialchars($about['missionTitle'] ?? 'Our Mission') ?>" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs font-bold">
+        <textarea name="about_missionDesc" rows="3" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs"><?= htmlspecialchars($about['missionDesc'] ?? '') ?></textarea>
+      </div>
+      <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+        <input type="text" name="about_visionTitle" value="<?= htmlspecialchars($about['visionTitle'] ?? 'Our Vision') ?>" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs font-bold">
+        <textarea name="about_visionDesc" rows="3" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs"><?= htmlspecialchars($about['visionDesc'] ?? '') ?></textarea>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700">What We Do Cards</h3>
+        <?php foreach ($about['whatWeDo'] ?? [] as $wIdx => $wwd): ?>
+        <div class="p-2.5 rounded-xl bg-white border border-slate-200 space-y-1.5">
+          <input type="text" name="what_we_do[<?= $wIdx ?>][title]" value="<?= htmlspecialchars($wwd['title'] ?? '') ?>" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-300 text-xs font-bold">
+          <textarea name="what_we_do[<?= $wIdx ?>][desc]" rows="2" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-300 text-xs"><?= htmlspecialchars($wwd['desc'] ?? '') ?></textarea>
+        </div>
+        <?php endforeach; ?>
+      </div>
+      <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700">Why Choose Arzu Event Points</h3>
+        <?php foreach ($about['whyChoose'] ?? [] as $cIdx => $wc): ?>
+        <div class="p-2.5 rounded-xl bg-white border border-slate-200 space-y-1.5">
+          <input type="text" name="why_choose[<?= $cIdx ?>][title]" value="<?= htmlspecialchars($wc['title'] ?? '') ?>" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-300 text-xs font-bold">
+          <textarea name="why_choose[<?= $cIdx ?>][desc]" rows="2" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-300 text-xs"><?= htmlspecialchars($wc['desc'] ?? '') ?></textarea>
+        </div>
+        <?php endforeach; ?>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <input type="text" name="about_presenceTitle" value="<?= htmlspecialchars($about['presenceTitle'] ?? '') ?>" placeholder="Presence Heading" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-sm font-bold">
+      <textarea name="about_presenceDesc" rows="2" placeholder="Presence Description" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-xs"><?= htmlspecialchars($about['presenceDesc'] ?? '') ?></textarea>
+    </div>
 
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
       <input type="text" name="about_storyEyebrow" value="<?= htmlspecialchars($about['storyEyebrow']) ?>" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-sm">
@@ -982,13 +1182,36 @@ function addHeroSlide() {
   const wrap = document.getElementById('hero-slides-list');
   if (!wrap) return;
   const idx = slideIdx++;
-  const card = makeEl('div', 'cms-removable-item p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5');
+  const card = makeEl('div', 'cms-removable-item p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5');
   const top = makeEl('div', 'flex items-center justify-between');
-  top.appendChild(makeEl('span', 'text-[10px] font-bold uppercase text-slate-500', { textContent: 'New Slide' }));
+  top.appendChild(makeEl('span', 'text-[10px] font-bold uppercase tracking-wider text-slate-600', { textContent: 'New Slide' }));
   top.appendChild(makeRemoveBtn());
   card.appendChild(top);
-  card.appendChild(makeEl('input', 'w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-xs font-semibold', { type: 'text', name: `hero_scenes[${idx}][label]`, placeholder: 'Label' }));
-  card.appendChild(makeEl('input', 'w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-xs', { type: 'text', name: `hero_scenes[${idx}][src]`, placeholder: 'Image path (/assets/...)' }));
+  card.appendChild(makeEl('input', 'w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-xs font-semibold', { type: 'text', name: `hero_scenes[${idx}][label]`, placeholder: 'Slide Label (e.g. 05 • Grand Gala)' }));
+  card.appendChild(makeEl('input', 'w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-xs', { type: 'text', name: `hero_scenes[${idx}][src]`, placeholder: 'Image URL (or upload file below)' }));
+  const row = makeEl('div', 'grid grid-cols-1 sm:grid-cols-2 gap-2 items-center');
+  const fileWrap = makeEl('div');
+  fileWrap.appendChild(makeEl('label', 'block text-[10px] font-bold uppercase text-slate-500 mb-0.5', { textContent: 'Upload Photo' }));
+  fileWrap.appendChild(makeEl('input', 'w-full text-[11px] text-slate-600', { type: 'file', name: `hero_scene_files[${idx}]`, accept: 'image/*' }));
+  row.appendChild(fileWrap);
+  const effWrap = makeEl('div');
+  effWrap.appendChild(makeEl('label', 'block text-[10px] font-bold uppercase text-slate-500 mb-0.5', { textContent: 'Particle Effect' }));
+  const sel = makeEl('select', 'w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-xs', { name: `hero_scenes[${idx}][effect]` });
+  [
+    ['none', 'Clean Stage (No Particles)'],
+    ['pyro', 'Cold Pyro Sparkles'],
+    ['petals', 'Floral Petals'],
+    ['confetti', 'Celebration Confetti']
+  ].forEach(([val, txt]) => {
+    const opt = document.createElement('option');
+    opt.value = val;
+    opt.textContent = txt;
+    sel.appendChild(opt);
+  });
+  effWrap.appendChild(sel);
+  row.appendChild(effWrap);
+  card.appendChild(row);
+  card.appendChild(makeEl('input', 'w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-[11px]', { type: 'text', name: `hero_scenes[${idx}][alt]`, placeholder: 'SEO Alt Description (optional)' }));
   wrap.appendChild(card);
 }
 
