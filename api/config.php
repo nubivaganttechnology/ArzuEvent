@@ -12,7 +12,14 @@ function isHttpsRequest(): bool {
     if (($_SERVER['SERVER_PORT'] ?? '') === '443') {
         return true;
     }
-    return strtolower((string)($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https';
+    if (strtolower((string)($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https') {
+        return true;
+    }
+    if (strtolower((string)($_SERVER['HTTP_X_FORWARDED_SSL'] ?? '')) === 'on') {
+        return true;
+    }
+    $cfVisitor = (string)($_SERVER['HTTP_CF_VISITOR'] ?? '');
+    return $cfVisitor !== '' && stripos($cfVisitor, '"https"') !== false;
 }
 
 // Baseline HTTP Security Headers (only when running in web SAPI)
@@ -61,6 +68,7 @@ if (PHP_SAPI !== 'cli' && !headers_sent()) {
 
 // Hardened Session Configuration for Admin
 if (PHP_SAPI !== 'cli' && session_status() === PHP_SESSION_NONE) {
+    @ini_set('session.gc_maxlifetime', '28800');
     session_set_cookie_params([
         'lifetime' => 0,
         'path' => '/',
@@ -130,11 +138,77 @@ function verifyCsrfToken(?string $token): bool {
     return hash_equals((string)$_SESSION['csrf_token'], $token);
 }
 
+function parseIniBytes(string $val): int {
+    $trimmed = trim($val);
+    if ($trimmed === '') {
+        return 0;
+    }
+    $unit = strtolower(substr($trimmed, -1));
+    $num = (int)$trimmed;
+    if ($unit === 'g') {
+        return $num * 1024 * 1024 * 1024;
+    }
+    if ($unit === 'm') {
+        return $num * 1024 * 1024;
+    }
+    if ($unit === 'k') {
+        return $num * 1024;
+    }
+    return $num;
+}
+
+function didPostExceedMaxSize(): bool {
+    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
+        return false;
+    }
+    $contentLength = intval($_SERVER['CONTENT_LENGTH'] ?? 0);
+    if ($contentLength <= 0 || !empty($_POST) || !empty($_FILES)) {
+        return false;
+    }
+    $postMax = parseIniBytes((string)ini_get('post_max_size'));
+    return $postMax > 0 ? ($contentLength > $postMax) : true;
+}
+
+function renderAdminErrorPage(int $statusCode, string $title, string $message, string $actionHref, string $actionLabel): void {
+    http_response_code($statusCode);
+    header('Content-Type: text/html; charset=utf-8');
+    header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+    $safeTitle = htmlspecialchars($title, ENT_QUOTES, 'UTF-8');
+    $safeMsg = htmlspecialchars($message, ENT_QUOTES, 'UTF-8');
+    $safeHref = htmlspecialchars($actionHref, ENT_QUOTES, 'UTF-8');
+    $safeLabel = htmlspecialchars($actionLabel, ENT_QUOTES, 'UTF-8');
+    echo "<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"UTF-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>{$safeTitle}</title></head>"
+        . "<body style=\"margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#F8FAFC;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;padding:24px;color:#0F172A;\">"
+        . "<div style=\"max-width:480px;width:100%;background:#FFFFFF;border:1px solid #E2E8F0;border-radius:20px;padding:32px;box-shadow:0 10px 25px rgba(15,23,42,0.06);\">"
+        . "<h1 style=\"margin:0 0 12px;font-size:20px;color:#B45309;\">{$safeTitle}</h1>"
+        . "<p style=\"margin:0 0 24px;font-size:14px;line-height:1.6;color:#475569;\">{$safeMsg}</p>"
+        . "<a href=\"{$safeHref}\" style=\"display:inline-block;padding:10px 18px;border-radius:10px;background:#D97706;color:#FFFFFF;text-decoration:none;font-size:13px;font-weight:700;\">{$safeLabel}</a>"
+        . "</div></body></html>";
+    exit();
+}
+
 function requireValidCsrf(): void {
+    $currentUrl = (string)($_SERVER['REQUEST_URI'] ?? '/admin/index.php');
+    if (didPostExceedMaxSize()) {
+        $postMaxStr = trim((string)ini_get('post_max_size')) ?: '8M';
+        renderAdminErrorPage(
+            413,
+            'Uploaded File Too Large',
+            "The selected image(s) exceeded the server's maximum upload limit ({$postMaxStr}). Please go back and upload smaller images or fewer photos at once.",
+            $currentUrl,
+            'Return to Form'
+        );
+    }
+
     $token = $_POST['csrf_token'] ?? ($_SERVER['HTTP_X_CSRF_TOKEN'] ?? '');
     if (!verifyCsrfToken(is_string($token) ? $token : '')) {
-        http_response_code(403);
-        die('Security verification failed (invalid or missing CSRF token). Please refresh the page and try again.');
+        renderAdminErrorPage(
+            403,
+            'Session Expired or Security Check Failed',
+            'Your session timed out or the page was loaded from browser cache. Click below to reload a fresh form and try again.',
+            $currentUrl,
+            'Reload Form Safely'
+        );
     }
 }
 
@@ -154,12 +228,125 @@ function sanitizeSafeUrl(string $url): string {
     return '';
 }
 
-function validateAndSaveImageUpload(array $file, string $destDir, string $prefix, int $maxBytes = 10485760): ?string {
+function shrinkRasterImageToFile(string $srcPath, string $detectedMime, string $destDir, string $baseFilename, int $maxBytes = 2097152): ?string {
+    if (!extension_loaded('gd')) {
+        return null;
+    }
+
+    $srcImg = null;
+    switch ($detectedMime) {
+        case 'image/jpeg':
+            $srcImg = @imagecreatefromjpeg($srcPath);
+            if ($srcImg && function_exists('exif_read_data')) {
+                $exif = @exif_read_data($srcPath);
+                $orientation = intval($exif['Orientation'] ?? 1);
+                if ($orientation === 3) {
+                    $srcImg = imagerotate($srcImg, 180, 0);
+                } elseif ($orientation === 6) {
+                    $srcImg = imagerotate($srcImg, -90, 0);
+                } elseif ($orientation === 8) {
+                    $srcImg = imagerotate($srcImg, 90, 0);
+                }
+            }
+            break;
+        case 'image/png':
+            $srcImg = @imagecreatefrompng($srcPath);
+            break;
+        case 'image/webp':
+            if (function_exists('imagecreatefromwebp')) {
+                $srcImg = @imagecreatefromwebp($srcPath);
+            }
+            break;
+        case 'image/gif':
+            $srcImg = @imagecreatefromgif($srcPath);
+            break;
+    }
+
+    if (!$srcImg) {
+        return null;
+    }
+
+    $origW = imagesx($srcImg);
+    $origH = imagesy($srcImg);
+    if ($origW <= 0 || $origH <= 0) {
+        unset($srcImg);
+        return null;
+    }
+
+    // Prefer keeping original format; if PNG/GIF still exceeds limit after downscaling, convert to WebP/JPEG
+    $outputFormats = [];
+    if ($detectedMime === 'image/jpeg') {
+        $outputFormats = ['jpg'];
+    } elseif ($detectedMime === 'image/webp' && function_exists('imagewebp')) {
+        $outputFormats = ['webp', 'jpg'];
+    } elseif ($detectedMime === 'image/png') {
+        $outputFormats = function_exists('imagewebp') ? ['png', 'webp', 'jpg'] : ['png', 'jpg'];
+    } else {
+        $outputFormats = function_exists('imagewebp') ? ['webp', 'jpg'] : ['jpg'];
+    }
+
+    $maxSides = [2048, 1600, 1280, 1024, 800];
+    $qualities = [85, 76, 68, 58, 48];
+
+    foreach ($outputFormats as $fmt) {
+        foreach ($maxSides as $maxSide) {
+            $scale = min(1.0, $maxSide / max($origW, $origH));
+            $dstW = max(1, (int)round($origW * $scale));
+            $dstH = max(1, (int)round($origH * $scale));
+
+            $dstImg = imagecreatetruecolor($dstW, $dstH);
+            if (!$dstImg) {
+                continue;
+            }
+            if ($fmt === 'png' || $fmt === 'webp') {
+                imagealphablending($dstImg, false);
+                imagesavealpha($dstImg, true);
+                $transparent = imagecolorallocatealpha($dstImg, 0, 0, 0, 127);
+                imagefilledrectangle($dstImg, 0, 0, $dstW, $dstH, $transparent);
+            } else {
+                $white = imagecolorallocate($dstImg, 255, 255, 255);
+                imagefilledrectangle($dstImg, 0, 0, $dstW, $dstH, $white);
+            }
+            imagecopyresampled($dstImg, $srcImg, 0, 0, 0, 0, $dstW, $dstH, $origW, $origH);
+
+            $qualityList = ($fmt === 'png') ? [9] : $qualities;
+            $filename = $baseFilename . '.' . $fmt;
+            $targetPath = rtrim($destDir, '/') . '/' . $filename;
+
+            foreach ($qualityList as $q) {
+                $ok = false;
+                if ($fmt === 'jpg') {
+                    $ok = @imagejpeg($dstImg, $targetPath, $q);
+                } elseif ($fmt === 'webp' && function_exists('imagewebp')) {
+                    $ok = @imagewebp($dstImg, $targetPath, $q);
+                } elseif ($fmt === 'png') {
+                    $ok = @imagepng($dstImg, $targetPath, $q);
+                }
+
+                if ($ok && is_file($targetPath)) {
+                    clearstatcache(true, $targetPath);
+                    $writtenSize = @filesize($targetPath);
+                    if ($writtenSize !== false && $writtenSize > 0 && $writtenSize <= $maxBytes) {
+                        unset($dstImg, $srcImg);
+                        return $filename;
+                    }
+                    @unlink($targetPath);
+                }
+            }
+            unset($dstImg);
+        }
+    }
+
+    unset($srcImg);
+    return null;
+}
+
+function validateAndSaveImageUpload(array $file, string $destDir, string $prefix, int $maxBytes = 2097152, int $maxInputBytes = 52428800): ?string {
     if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
         return null;
     }
     $size = intval($file['size'] ?? 0);
-    if ($size <= 0 || $size > $maxBytes) {
+    if ($size <= 0 || $size > $maxInputBytes) {
         return null;
     }
     $tmpPath = (string)($file['tmp_name'] ?? '');
@@ -195,7 +382,14 @@ function validateAndSaveImageUpload(array $file, string $destDir, string $prefix
     }
 
     $ext = $mimeToExt[$detectedMime];
-    $filename = $prefix . '_' . time() . '_' . bin2hex(random_bytes(6)) . '.' . $ext;
+    $baseFilename = $prefix . '_' . time() . '_' . bin2hex(random_bytes(6));
+
+    // If image exceeds target size limit (default 2 MB), shrink/compress via GD on PHP side
+    if ($size > $maxBytes) {
+        return shrinkRasterImageToFile($tmpPath, $detectedMime, $destDir, $baseFilename, $maxBytes);
+    }
+
+    $filename = $baseFilename . '.' . $ext;
     $targetPath = rtrim($destDir, '/') . '/' . $filename;
 
     if (!move_uploaded_file($tmpPath, $targetPath)) {

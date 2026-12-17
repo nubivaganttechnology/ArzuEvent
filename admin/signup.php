@@ -2,6 +2,11 @@
 require_once dirname(__DIR__) . '/api/config.php';
 require_once dirname(__DIR__) . '/api/db.php';
 
+if (PHP_SAPI !== 'cli' && !headers_sent()) {
+    header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+    header('Pragma: no-cache');
+}
+
 $error = '';
 $success = '';
 $pdo = getDbConnection();
@@ -20,46 +25,49 @@ if ($adminCount > 0) {
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    requireValidCsrf();
-
-    $fullName = trim($_POST['full_name'] ?? '');
-    $username = trim($_POST['username'] ?? '');
-    $email = trim($_POST['email'] ?? '');
-    $password = trim($_POST['password'] ?? '');
-    $confirmPassword = trim($_POST['confirm_password'] ?? '');
-    $requestedRole = trim($_POST['role'] ?? 'manager');
-    $allowedRoles = ['admin', 'manager', 'billing'];
-    $role = in_array($requestedRole, $allowedRoles, true) ? $requestedRole : 'manager';
-
-    if (empty($fullName) || empty($username) || empty($password)) {
-        $error = 'Full name, username, and password are required.';
-    } elseif (!preg_match('/^[a-zA-Z0-9_.-]{3,50}$/', $username)) {
-        $error = 'Username must be 3-50 alphanumeric characters (. _ - allowed).';
-    } elseif ($password !== $confirmPassword) {
-        $error = 'Passwords do not match. Please re-enter.';
-    } elseif (strlen($password) < 8) {
-        $error = 'Password must be at least 8 characters long.';
+    $postedCsrf = is_string($_POST['csrf_token'] ?? null) ? $_POST['csrf_token'] : '';
+    if (didPostExceedMaxSize() || !verifyCsrfToken($postedCsrf)) {
+        $error = 'Your session expired or the page was cached. Please review the details and submit again.';
     } else {
-        $check = $pdo->prepare("SELECT id FROM admins WHERE username = ?");
-        $check->execute([$username]);
-        if ($check->fetch()) {
-            $error = 'Username already exists. Please choose a different one.';
+        $fullName = trim($_POST['full_name'] ?? '');
+        $username = trim($_POST['username'] ?? '');
+        $email = trim($_POST['email'] ?? '');
+        $password = trim($_POST['password'] ?? '');
+        $confirmPassword = trim($_POST['confirm_password'] ?? '');
+        $requestedRole = trim($_POST['role'] ?? 'manager');
+        $allowedRoles = ['admin', 'manager', 'billing'];
+        $role = in_array($requestedRole, $allowedRoles, true) ? $requestedRole : 'manager';
+
+        if (empty($fullName) || empty($username) || empty($password)) {
+            $error = 'Full name, username, and password are required.';
+        } elseif (!preg_match('/^[a-zA-Z0-9_.-]{3,50}$/', $username)) {
+            $error = 'Username must be 3-50 alphanumeric characters (. _ - allowed).';
+        } elseif ($password !== $confirmPassword) {
+            $error = 'Passwords do not match. Please re-enter.';
+        } elseif (strlen($password) < 8) {
+            $error = 'Password must be at least 8 characters long.';
         } else {
-            $hash = password_hash($password, PASSWORD_DEFAULT);
-            $stmt = $pdo->prepare("INSERT INTO admins (username, password_hash, full_name, email, role) VALUES (?, ?, ?, ?, ?)");
-            $stmt->execute([$username, $hash, $fullName, $email, $role]);
+            $check = $pdo->prepare("SELECT id FROM admins WHERE username = ?");
+            $check->execute([$username]);
+            if ($check->fetch()) {
+                $error = 'Username already exists. Please choose a different one.';
+            } else {
+                $hash = password_hash($password, PASSWORD_DEFAULT);
+                $stmt = $pdo->prepare("INSERT INTO admins (username, password_hash, full_name, email, role) VALUES (?, ?, ?, ?, ?)");
+                $stmt->execute([$username, $hash, $fullName, $email, $role]);
 
-            if ($adminCount === 0) {
-                session_regenerate_id(true);
-                $_SESSION['admin_id'] = $pdo->lastInsertId();
-                $_SESSION['admin_user'] = $username;
-                $_SESSION['admin_name'] = $fullName;
-                $_SESSION['admin_role'] = $role;
-                header('Location: index.php');
-                exit();
+                if ($adminCount === 0) {
+                    session_regenerate_id(true);
+                    $_SESSION['admin_id'] = $pdo->lastInsertId();
+                    $_SESSION['admin_user'] = $username;
+                    $_SESSION['admin_name'] = $fullName;
+                    $_SESSION['admin_role'] = $role;
+                    header('Location: index.php');
+                    exit();
+                }
+
+                $success = "Staff account '{$username}' ({$role}) created successfully.";
             }
-
-            $success = "Staff account '{$username}' ({$role}) created successfully.";
         }
     }
 }

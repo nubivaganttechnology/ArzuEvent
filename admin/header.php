@@ -105,7 +105,7 @@ $companyName = !empty($adminCompany['name']) ? $adminCompany['name'] : 'ARZU EVE
 
     <div class="md:hidden border-t border-slate-200 px-4 py-2 flex items-center justify-around text-[11px] font-bold uppercase tracking-wider text-slate-600 bg-slate-50">
       <a href="index.php" class="<?= $currentPage === 'index.php' ? 'text-amber-700' : '' ?>">Dashboard</a>
-      <a href="portfolio.php" class="<?= in_array($currentPage, ['portfolio.php', 'portfolio-add.php']) ? 'text-amber-700' : '' ?>">Gallery</a>
+      <a href="portfolio.php" class="<?= in_array($currentPage, ['portfolio.php', 'portfolio-add.php', 'portfolio-edit.php']) ? 'text-amber-700' : '' ?>">Gallery</a>
       <a href="reviews.php" class="<?= $currentPage === 'reviews.php' ? 'text-amber-700' : '' ?>">Reviews</a>
       <a href="brands.php" class="<?= $currentPage === 'brands.php' ? 'text-amber-700' : '' ?>">Brands</a>
       <a href="website.php" class="<?= $currentPage === 'website.php' ? 'text-amber-700' : '' ?>">CMS</a>

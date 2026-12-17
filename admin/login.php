@@ -3,6 +3,11 @@ require_once dirname(__DIR__) . '/api/config.php';
 require_once dirname(__DIR__) . '/api/db.php';
 require_once dirname(__DIR__) . '/api/auth.php';
 
+if (PHP_SAPI !== 'cli' && !headers_sent()) {
+    header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+    header('Pragma: no-cache');
+}
+
 $error = '';
 $pdo = getDbConnection();
 $rawCompany = $pdo->query("SELECT content_value FROM website_content WHERE content_key = 'company_info'")->fetchColumn();
@@ -11,34 +16,37 @@ $companyLogo = !empty($loginCompany['logo']) ? $loginCompany['logo'] : '/assets/
 $companyName = !empty($loginCompany['name']) ? $loginCompany['name'] : 'ARZU EVENT';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    requireValidCsrf();
-
-    $username = trim($_POST['username'] ?? '');
-    $password = trim($_POST['password'] ?? '');
-    $rateId = getClientIp() . '|' . strtolower($username);
-
-    $rl = checkRateLimit($pdo, 'admin_web_login', $rateId, 8, 600, 600);
-    if (!$rl['allowed']) {
-        $error = 'Too many failed login attempts. Please wait ' . ceil($rl['retry_after'] / 60) . ' minute(s) before trying again.';
-    } elseif (empty($username) || empty($password)) {
-        $error = 'Please enter both username and password.';
+    $postedCsrf = is_string($_POST['csrf_token'] ?? null) ? $_POST['csrf_token'] : '';
+    if (didPostExceedMaxSize() || !verifyCsrfToken($postedCsrf)) {
+        $error = 'Your session expired or the page was cached. Please enter your details and sign in again.';
     } else {
-        $stmt = $pdo->prepare("SELECT * FROM admins WHERE username = ?");
-        $stmt->execute([$username]);
-        $admin = $stmt->fetch();
+        $username = trim($_POST['username'] ?? '');
+        $password = trim($_POST['password'] ?? '');
+        $rateId = getClientIp() . '|' . strtolower($username);
 
-        if ($admin && password_verify($password, $admin['password_hash'])) {
-            clearRateLimit($pdo, 'admin_web_login', $rateId);
-            session_regenerate_id(true);
-            $_SESSION['admin_id'] = $admin['id'];
-            $_SESSION['admin_user'] = $admin['username'];
-            $_SESSION['admin_name'] = $admin['full_name'];
-            $_SESSION['admin_role'] = $admin['role'] ?? 'admin';
-            header('Location: index.php');
-            exit();
+        $rl = checkRateLimit($pdo, 'admin_web_login', $rateId, 8, 600, 600);
+        if (!$rl['allowed']) {
+            $error = 'Too many failed login attempts. Please wait ' . ceil($rl['retry_after'] / 60) . ' minute(s) before trying again.';
+        } elseif (empty($username) || empty($password)) {
+            $error = 'Please enter both username and password.';
         } else {
-            recordRateLimitHit($pdo, 'admin_web_login', $rateId, 8, 600, 600);
-            $error = 'Invalid credentials. Please verify your login details.';
+            $stmt = $pdo->prepare("SELECT * FROM admins WHERE username = ?");
+            $stmt->execute([$username]);
+            $admin = $stmt->fetch();
+
+            if ($admin && password_verify($password, $admin['password_hash'])) {
+                clearRateLimit($pdo, 'admin_web_login', $rateId);
+                session_regenerate_id(true);
+                $_SESSION['admin_id'] = $admin['id'];
+                $_SESSION['admin_user'] = $admin['username'];
+                $_SESSION['admin_name'] = $admin['full_name'];
+                $_SESSION['admin_role'] = $admin['role'] ?? 'admin';
+                header('Location: index.php');
+                exit();
+            } else {
+                recordRateLimitHit($pdo, 'admin_web_login', $rateId, 8, 600, 600);
+                $error = 'Invalid credentials. Please verify your login details.';
+            }
         }
     }
 }

@@ -2,8 +2,13 @@
 $pageTitle = 'Manage Gallery Projects';
 require_once __DIR__ . '/header.php';
 
-// Handle deletion
+// Handle deletion & redirect flash messages
 $msg = '';
+if (($_GET['msg'] ?? '') === 'created') {
+    $msg = 'New event showcase published successfully.';
+} elseif (($_GET['msg'] ?? '') === 'updated') {
+    $msg = 'Event showcase updated successfully.';
+}
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'delete') {
     $id = intval($_POST['id'] ?? 0);
     if ($id) {
@@ -113,7 +118,12 @@ $projects = $stmt->fetchAll();
                   <?php endif; ?>
                 </div>
                 <div>
-                  <h3 class="font-bold text-slate-900 text-sm"><?= htmlspecialchars($p['title']) ?></h3>
+                  <div class="flex items-center gap-2">
+                    <h3 class="font-bold text-slate-900 text-sm"><?= htmlspecialchars($p['title']) ?></h3>
+                    <?php if (isset($p['is_published']) && intval($p['is_published']) === 0): ?>
+                      <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-slate-200 text-slate-700">Draft</span>
+                    <?php endif; ?>
+                  </div>
                   <div class="flex items-center gap-1.5 text-xs text-amber-700 font-medium mt-0.5">
                     <svg class="w-3.5 h-3.5 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
                     <span>Client: <strong><?= htmlspecialchars($p['client_name'] ?: 'Private Host') ?></strong></span>

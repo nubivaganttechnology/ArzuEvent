@@ -18,11 +18,11 @@ $scheme = isHttpsRequest() ? 'https' : 'http';
 $rawHost = strtolower((string)($_SERVER['HTTP_HOST'] ?? 'localhost:8000'));
 $safeHost = preg_match('/^[a-z0-9.-]+(?::[0-9]{1,5})?$/', $rawHost) ? $rawHost : 'localhost:8000';
 
-// Handle single file upload (magic-byte verified raster image only, max 10MB, no SVG XSS)
+// Handle single file upload (magic-byte verified raster image only, auto-shrunk to <=2MB, no SVG XSS)
 if (isset($_FILES['file'])) {
     $filename = validateAndSaveImageUpload($_FILES['file'], UPLOAD_DIR, 'arzu');
     if ($filename === null) {
-        jsonResponse(['success' => false, 'message' => 'Invalid or oversized image. Only verified JPG, PNG, WEBP, GIF under 10MB are allowed.'], 400);
+        jsonResponse(['success' => false, 'message' => 'Invalid or oversized image. Only verified JPG, PNG, WEBP, GIF files are allowed (auto-shrunk to <=2MB).'], 400);
     }
     $fullUrl = "{$scheme}://{$safeHost}" . UPLOAD_URL . $filename;
     jsonResponse([

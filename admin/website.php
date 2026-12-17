@@ -23,11 +23,16 @@ function loadSiteContentMap(PDO $pdo): array {
     return $data;
 }
 
-function handleAdminImageUpload(string $fieldName, string $fallbackUrl): string {
-    if (isset($_FILES[$fieldName]) && $_FILES[$fieldName]['error'] === UPLOAD_ERR_OK) {
-        $saved = validateAndSaveImageUpload($_FILES[$fieldName], UPLOAD_DIR . 'cms/', 'cms');
-        if ($saved !== null) {
-            return UPLOAD_URL . 'cms/' . $saved;
+function handleAdminImageUpload(string $fieldName, string $fallbackUrl, string &$errOut): string {
+    if (isset($_FILES[$fieldName]) && ($_FILES[$fieldName]['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
+        if ($_FILES[$fieldName]['error'] !== UPLOAD_ERR_OK) {
+            $errOut = $errOut ?: 'An uploaded image exceeded the server upload limit and was skipped.';
+        } else {
+            $saved = validateAndSaveImageUpload($_FILES[$fieldName], UPLOAD_DIR . 'cms/', 'cms');
+            if ($saved !== null) {
+                return UPLOAD_URL . 'cms/' . $saved;
+            }
+            $errOut = $errOut ?: 'One uploaded image could not be processed (only JPG, PNG, WEBP, GIF are allowed).';
         }
     }
     return sanitizeSafeUrl(trim($fallbackUrl));
@@ -41,7 +46,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['cms_section'])) {
     if ($section === 'company_info') {
         $citiesRaw = trim($_POST['presence_cities'] ?? '');
         $cities = array_values(array_filter(array_map('trim', explode(',', $citiesRaw))));
-        $logoUrl = handleAdminImageUpload('logo_file', $_POST['logo'] ?? $site['company_info']['logo']);
+        $logoUrl = handleAdminImageUpload('logo_file', $_POST['logo'] ?? $site['company_info']['logo'], $err);
 
         $companyInfo = [
             'name' => trim($_POST['name'] ?? ''),
@@ -80,17 +85,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['cms_section'])) {
             $slug = trim($slug, '-') ?: ('service-' . ($idx + 1));
 
             $heroImg = sanitizeSafeUrl(trim($svc['heroImage'] ?? ''));
-            if (isset($_FILES['service_images']['error'][$idx]) && $_FILES['service_images']['error'][$idx] === UPLOAD_ERR_OK) {
-                $svcFile = [
-                    'name'     => $_FILES['service_images']['name'][$idx] ?? '',
-                    'type'     => $_FILES['service_images']['type'][$idx] ?? '',
-                    'tmp_name' => $_FILES['service_images']['tmp_name'][$idx] ?? '',
-                    'error'    => $_FILES['service_images']['error'][$idx] ?? UPLOAD_ERR_NO_FILE,
-                    'size'     => $_FILES['service_images']['size'][$idx] ?? 0,
-                ];
-                $savedSvc = validateAndSaveImageUpload($svcFile, UPLOAD_DIR . 'cms/', 'svc_' . $idx);
-                if ($savedSvc !== null) {
-                    $heroImg = UPLOAD_URL . 'cms/' . $savedSvc;
+            $svcErr = $_FILES['service_images']['error'][$idx] ?? UPLOAD_ERR_NO_FILE;
+            if ($svcErr !== UPLOAD_ERR_NO_FILE) {
+                if ($svcErr !== UPLOAD_ERR_OK) {
+                    $err = $err ?: 'A service image upload failed (exceeded server limit).';
+                } else {
+                    $svcFile = [
+                        'name'     => $_FILES['service_images']['name'][$idx] ?? '',
+                        'type'     => $_FILES['service_images']['type'][$idx] ?? '',
+                        'tmp_name' => $_FILES['service_images']['tmp_name'][$idx] ?? '',
+                        'error'    => $svcErr,
+                        'size'     => $_FILES['service_images']['size'][$idx] ?? 0,
+                    ];
+                    $savedSvc = validateAndSaveImageUpload($svcFile, UPLOAD_DIR . 'cms/', 'svc_' . $idx);
+                    if ($savedSvc !== null) {
+                        $heroImg = UPLOAD_URL . 'cms/' . $savedSvc;
+                    } else {
+                        $err = $err ?: 'A service image was invalid (only JPG, PNG, WEBP, GIF allowed).';
+                    }
                 }
             }
 
@@ -175,18 +187,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['cms_section'])) {
             $origSrc = trim($hs['orig_src'] ?? '');
             $uploadedNew = false;
 
-            if (isset($_FILES['hero_scene_files']['error'][$idx]) && $_FILES['hero_scene_files']['error'][$idx] === UPLOAD_ERR_OK) {
-                $hsFile = [
-                    'name'     => $_FILES['hero_scene_files']['name'][$idx] ?? '',
-                    'type'     => $_FILES['hero_scene_files']['type'][$idx] ?? '',
-                    'tmp_name' => $_FILES['hero_scene_files']['tmp_name'][$idx] ?? '',
-                    'error'    => $_FILES['hero_scene_files']['error'][$idx] ?? UPLOAD_ERR_NO_FILE,
-                    'size'     => $_FILES['hero_scene_files']['size'][$idx] ?? 0,
-                ];
-                $savedHs = validateAndSaveImageUpload($hsFile, UPLOAD_DIR . 'cms/', 'hero_' . $idx);
-                if ($savedHs !== null) {
-                    $src = UPLOAD_URL . 'cms/' . $savedHs;
-                    $uploadedNew = true;
+            $hsErr = $_FILES['hero_scene_files']['error'][$idx] ?? UPLOAD_ERR_NO_FILE;
+            if ($hsErr !== UPLOAD_ERR_NO_FILE) {
+                if ($hsErr !== UPLOAD_ERR_OK) {
+                    $err = $err ?: 'A hero slide image upload failed (exceeded server limit).';
+                } else {
+                    $hsFile = [
+                        'name'     => $_FILES['hero_scene_files']['name'][$idx] ?? '',
+                        'type'     => $_FILES['hero_scene_files']['type'][$idx] ?? '',
+                        'tmp_name' => $_FILES['hero_scene_files']['tmp_name'][$idx] ?? '',
+                        'error'    => $hsErr,
+                        'size'     => $_FILES['hero_scene_files']['size'][$idx] ?? 0,
+                    ];
+                    $savedHs = validateAndSaveImageUpload($hsFile, UPLOAD_DIR . 'cms/', 'hero_' . $idx);
+                    if ($savedHs !== null) {
+                        $src = UPLOAD_URL . 'cms/' . $savedHs;
+                        $uploadedNew = true;
+                    } else {
+                        $err = $err ?: 'A hero slide image was invalid (only JPG, PNG, WEBP, GIF allowed).';
+                    }
                 }
             }
 
@@ -221,7 +240,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['cms_section'])) {
             'trustEyebrow' => trim($_POST['trustEyebrow'] ?? ''),
             'trustTitle' => trim($_POST['trustTitle'] ?? ''),
             'trustSubtitle' => trim($_POST['trustSubtitle'] ?? ''),
-            'trustImage' => handleAdminImageUpload('trust_image_file', $_POST['trustImage'] ?? $existingHome['trustImage']),
+            'trustImage' => handleAdminImageUpload('trust_image_file', $_POST['trustImage'] ?? $existingHome['trustImage'], $err),
             'trustStatNumber' => trim($_POST['trustStatNumber'] ?? ''),
             'trustStatText' => trim($_POST['trustStatText'] ?? ''),
             'trustPillars' => $trustPillars,
@@ -240,17 +259,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['cms_section'])) {
             $lname = trim($ld['name'] ?? '');
             if ($lname === '') continue;
             $lImg = sanitizeSafeUrl(trim($ld['image'] ?? ''));
-            if (isset($_FILES['leader_files']['error'][$lIdx]) && $_FILES['leader_files']['error'][$lIdx] === UPLOAD_ERR_OK) {
-                $ldFile = [
-                    'name'     => $_FILES['leader_files']['name'][$lIdx] ?? '',
-                    'type'     => $_FILES['leader_files']['type'][$lIdx] ?? '',
-                    'tmp_name' => $_FILES['leader_files']['tmp_name'][$lIdx] ?? '',
-                    'error'    => $_FILES['leader_files']['error'][$lIdx] ?? UPLOAD_ERR_NO_FILE,
-                    'size'     => $_FILES['leader_files']['size'][$lIdx] ?? 0,
-                ];
-                $savedLd = validateAndSaveImageUpload($ldFile, UPLOAD_DIR . 'cms/', 'leader_' . $lIdx);
-                if ($savedLd !== null) {
-                    $lImg = UPLOAD_URL . 'cms/' . $savedLd;
+            $ldErr = $_FILES['leader_files']['error'][$lIdx] ?? UPLOAD_ERR_NO_FILE;
+            if ($ldErr !== UPLOAD_ERR_NO_FILE) {
+                if ($ldErr !== UPLOAD_ERR_OK) {
+                    $err = $err ?: 'A leader image upload failed (exceeded server limit).';
+                } else {
+                    $ldFile = [
+                        'name'     => $_FILES['leader_files']['name'][$lIdx] ?? '',
+                        'type'     => $_FILES['leader_files']['type'][$lIdx] ?? '',
+                        'tmp_name' => $_FILES['leader_files']['tmp_name'][$lIdx] ?? '',
+                        'error'    => $ldErr,
+                        'size'     => $_FILES['leader_files']['size'][$lIdx] ?? 0,
+                    ];
+                    $savedLd = validateAndSaveImageUpload($ldFile, UPLOAD_DIR . 'cms/', 'leader_' . $lIdx);
+                    if ($savedLd !== null) {
+                        $lImg = UPLOAD_URL . 'cms/' . $savedLd;
+                    } else {
+                        $err = $err ?: 'A leader image was invalid (only JPG, PNG, WEBP, GIF allowed).';
+                    }
                 }
             }
             $bioLines = array_values(array_filter(array_map('trim', preg_split('/\r\n|\r|\n/', $ld['bio_text'] ?? ''))));
@@ -297,7 +323,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['cms_section'])) {
             'storyTitle' => trim($_POST['about_storyTitle'] ?? ''),
             'storyParagraph1' => trim($_POST['about_storyParagraph1'] ?? ''),
             'storyParagraph2' => trim($_POST['about_storyParagraph2'] ?? ''),
-            'storyImage' => handleAdminImageUpload('about_story_file', $_POST['about_storyImage'] ?? ($site['about_content']['storyImage'] ?? '')),
+            'storyImage' => handleAdminImageUpload('about_story_file', $_POST['about_storyImage'] ?? ($site['about_content']['storyImage'] ?? ''), $err),
             'storyStat1Value' => trim($_POST['about_storyStat1Value'] ?? ''),
             'storyStat1Label' => trim($_POST['about_storyStat1Label'] ?? ''),
             'storyStat2Value' => trim($_POST['about_storyStat2Value'] ?? ''),
@@ -389,6 +415,13 @@ $about = $site['about_content'];
   <div class="mb-6 p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-center gap-2">
     <svg class="w-4 h-4 text-emerald-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
     <span><?= htmlspecialchars($msg) ?></span>
+  </div>
+<?php endif; ?>
+
+<?php if ($err): ?>
+  <div class="mb-6 p-4 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs flex items-center gap-2">
+    <svg class="w-4 h-4 text-red-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+    <span><?= htmlspecialchars($err) ?></span>
   </div>
 <?php endif; ?>
 

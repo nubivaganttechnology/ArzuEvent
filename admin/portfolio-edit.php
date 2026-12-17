@@ -30,10 +30,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     
     // Cover image
     $cover_image = sanitizeSafeUrl(strval($_POST['cover_image_url'] ?? $project['cover_image']));
-    if (isset($_FILES['cover_file']) && $_FILES['cover_file']['error'] === UPLOAD_ERR_OK) {
-        $savedCover = validateAndSaveImageUpload($_FILES['cover_file'], UPLOAD_DIR, 'arzu_cover');
-        if ($savedCover !== null) {
-            $cover_image = UPLOAD_URL . $savedCover;
+    if (isset($_FILES['cover_file']) && ($_FILES['cover_file']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
+        if ($_FILES['cover_file']['error'] !== UPLOAD_ERR_OK) {
+            $error = 'Cover image upload failed (file may exceed server upload limit).';
+        } else {
+            $savedCover = validateAndSaveImageUpload($_FILES['cover_file'], UPLOAD_DIR, 'arzu_cover');
+            if ($savedCover !== null) {
+                $cover_image = UPLOAD_URL . $savedCover;
+            } else {
+                $error = 'Invalid cover image. Only JPG, PNG, WEBP, or GIF files are allowed (oversized files are auto-shrunk up to 50MB).';
+            }
         }
     }
 
@@ -51,16 +57,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $files = $_FILES['gallery_files'];
         $count = count($files['name']);
         for ($i = 0; $i < $count; $i++) {
+            $fileError = $files['error'][$i] ?? UPLOAD_ERR_NO_FILE;
+            if ($fileError === UPLOAD_ERR_NO_FILE) {
+                continue;
+            }
+            if ($fileError !== UPLOAD_ERR_OK) {
+                $error = $error ?: 'One or more gallery images failed to upload (file may exceed server upload limit).';
+                continue;
+            }
             $singleFile = [
                 'name'     => $files['name'][$i] ?? '',
                 'type'     => $files['type'][$i] ?? '',
                 'tmp_name' => $files['tmp_name'][$i] ?? '',
-                'error'    => $files['error'][$i] ?? UPLOAD_ERR_NO_FILE,
+                'error'    => $fileError,
                 'size'     => $files['size'][$i] ?? 0,
             ];
             $savedGal = validateAndSaveImageUpload($singleFile, UPLOAD_DIR, 'arzu_gal_' . $i);
             if ($savedGal !== null) {
                 $newUrls[] = UPLOAD_URL . $savedGal;
+            } else {
+                $error = $error ?: 'Invalid gallery image. Only JPG, PNG, WEBP, or GIF files are allowed (oversized files are auto-shrunk up to 50MB).';
             }
         }
     }
@@ -68,18 +84,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     $youtube_id = extractYouTubeId(trim($_POST['youtube_url'] ?? ($project['youtube_id'] ?? '')));
     $featured = !empty($_POST['featured']) ? 1 : 0;
-    $display_order = intval($_POST['display_order'] ?? 0);
+    $is_published = !empty($_POST['is_published']) ? 1 : 0;
+    $display_order = intval($_POST['display_order'] ?? ($project['display_order'] ?? 0));
 
-    if (empty($title)) {
+    if (empty($error) && empty($title)) {
         $error = 'Event Title is required.';
-    } else {
+    }
+    if (empty($error)) {
         $stmt = $pdo->prepare("UPDATE projects SET
             title = ?, category = ?, type = ?, client_name = ?, client_logo = ?, venue = ?, scope = ?,
-            services_delivered = ?, cover_image = ?, gallery_images = ?, youtube_id = ?, featured = ?, display_order = ?
+            services_delivered = ?, cover_image = ?, gallery_images = ?, youtube_id = ?, featured = ?, display_order = ?, is_published = ?
             WHERE id = ?");
         $stmt->execute([
             $title, $category, $type, $client_name, $client_logo, $venue, $scope,
-            $services_delivered, $cover_image, $gallery_images, $youtube_id, $featured, $display_order, $id
+            $services_delivered, $cover_image, $gallery_images, $youtube_id, $featured, $display_order, $is_published, $id
         ]);
         header('Location: portfolio.php?msg=updated');
         exit();
@@ -149,7 +167,7 @@ $decodedGallery = json_decode($project['gallery_images'] ?: '[]', true) ?: [];
 
         <div>
           <label class="block text-xs uppercase tracking-wider text-slate-700 font-bold mb-1.5">Client Logo URL</label>
-          <input type="url" name="client_logo" value="<?= htmlspecialchars($project['client_logo']) ?>" class="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-300 focus:border-amber-600 focus:bg-white text-slate-900 text-sm">
+          <input type="text" name="client_logo" value="<?= htmlspecialchars($project['client_logo']) ?>" placeholder="https://... or /uploads/brands/..." class="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-300 focus:border-amber-600 focus:bg-white text-slate-900 text-sm">
         </div>
       </div>
 
@@ -181,8 +199,8 @@ $decodedGallery = json_decode($project['gallery_images'] ?: '[]', true) ?: [];
         <div class="flex items-center gap-4 mb-3">
           <img src="<?= htmlspecialchars($project['cover_image']) ?>" alt="Current Cover" class="w-24 h-24 object-cover rounded-2xl border border-slate-200 shadow-sm">
           <div class="flex-1 space-y-2">
-            <input type="file" name="cover_file" accept="image/*" class="w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-amber-600 file:text-white hover:file:bg-amber-700">
-            <input type="url" name="cover_image_url" value="<?= htmlspecialchars($project['cover_image']) ?>" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-300 text-slate-900 text-xs">
+            <input type="file" name="cover_file" accept="image/jpeg,image/png,image/webp,image/gif" class="w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-amber-600 file:text-white hover:file:bg-amber-700">
+            <input type="text" name="cover_image_url" value="<?= htmlspecialchars($project['cover_image']) ?>" placeholder="https://... or /uploads/..." class="w-full px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-300 text-slate-900 text-xs">
           </div>
         </div>
       </div>
@@ -198,17 +216,23 @@ $decodedGallery = json_decode($project['gallery_images'] ?: '[]', true) ?: [];
         <label class="block text-xs uppercase tracking-wider text-slate-700 font-bold mb-1.5">Gallery Photos (One URL per line, or upload new files)</label>
         <textarea name="gallery_images_urls" rows="4" class="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-slate-900 text-xs font-mono"><?= htmlspecialchars(implode("\n", $decodedGallery)) ?></textarea>
         <div class="mt-2">
-          <input type="file" name="gallery_files[]" multiple accept="image/*" class="w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-slate-700 file:text-white hover:file:bg-slate-800">
+          <input type="file" name="gallery_files[]" multiple accept="image/jpeg,image/png,image/webp,image/gif" class="w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-slate-700 file:text-white hover:file:bg-slate-800">
         </div>
       </div>
     </div>
 
     <!-- Submit row -->
-    <div class="p-6 rounded-3xl bg-white border border-slate-200 shadow-sm flex items-center justify-between">
-      <label class="flex items-center gap-2 text-xs font-bold text-slate-800 cursor-pointer">
-        <input type="checkbox" name="featured" value="1" <?= $project['featured'] ? 'checked' : '' ?> class="w-4 h-4 rounded border-slate-300 text-amber-600 focus:ring-amber-500">
-        <span>Feature on Homepage</span>
-      </label>
+    <div class="p-6 rounded-3xl bg-white border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-4">
+      <div class="flex flex-wrap items-center gap-5">
+        <label class="flex items-center gap-2 text-xs font-bold text-slate-800 cursor-pointer">
+          <input type="checkbox" name="featured" value="1" <?= $project['featured'] ? 'checked' : '' ?> class="w-4 h-4 rounded border-slate-300 text-amber-600 focus:ring-amber-500">
+          <span>Feature on Homepage</span>
+        </label>
+        <label class="flex items-center gap-2 text-xs font-bold text-slate-800 cursor-pointer">
+          <input type="checkbox" name="is_published" value="1" <?= (!isset($project['is_published']) || intval($project['is_published']) === 1) ? 'checked' : '' ?> class="w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500">
+          <span>Published on Live Website</span>
+        </label>
+      </div>
 
       <div class="flex items-center gap-3">
         <a href="portfolio.php" class="px-5 py-2.5 rounded-xl border border-slate-300 text-slate-700 text-xs font-bold uppercase tracking-wider hover:bg-slate-100 transition">Cancel</a>

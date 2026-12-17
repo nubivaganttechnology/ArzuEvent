@@ -126,7 +126,7 @@ if (isset($_GET['edit'])) {
 
       <div>
         <label class="block text-xs uppercase tracking-wider text-slate-700 font-bold mb-1">Client Avatar / Photo URL</label>
-        <input type="url" name="avatar_url" value="<?= htmlspecialchars($editingReview['avatar_url'] ?? '') ?>" placeholder="https://..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 focus:border-amber-600 focus:bg-white text-slate-900 text-xs">
+        <input type="text" name="avatar_url" value="<?= htmlspecialchars($editingReview['avatar_url'] ?? '') ?>" placeholder="https://... or /uploads/..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 focus:border-amber-600 focus:bg-white text-slate-900 text-xs">
       </div>
 
       <div class="pt-2">

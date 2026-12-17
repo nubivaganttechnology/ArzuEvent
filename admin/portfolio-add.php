@@ -22,10 +22,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     // Cover image
     $cover_image = sanitizeSafeUrl(strval($_POST['cover_image_url'] ?? ''));
-    if (isset($_FILES['cover_file']) && $_FILES['cover_file']['error'] === UPLOAD_ERR_OK) {
-        $savedCover = validateAndSaveImageUpload($_FILES['cover_file'], UPLOAD_DIR, 'arzu_cover');
-        if ($savedCover !== null) {
-            $cover_image = UPLOAD_URL . $savedCover;
+    if (isset($_FILES['cover_file']) && ($_FILES['cover_file']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
+        if ($_FILES['cover_file']['error'] !== UPLOAD_ERR_OK) {
+            $error = 'Cover image upload failed (file may exceed server upload limit).';
+        } else {
+            $savedCover = validateAndSaveImageUpload($_FILES['cover_file'], UPLOAD_DIR, 'arzu_cover');
+            if ($savedCover !== null) {
+                $cover_image = UPLOAD_URL . $savedCover;
+            } else {
+                $error = 'Invalid cover image. Only JPG, PNG, WEBP, or GIF files are allowed (oversized files are auto-shrunk up to 50MB).';
+            }
         }
     }
 
@@ -45,16 +51,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $files = $_FILES['gallery_files'];
         $count = count($files['name']);
         for ($i = 0; $i < $count; $i++) {
+            $fileError = $files['error'][$i] ?? UPLOAD_ERR_NO_FILE;
+            if ($fileError === UPLOAD_ERR_NO_FILE) {
+                continue;
+            }
+            if ($fileError !== UPLOAD_ERR_OK) {
+                $error = $error ?: 'One or more gallery images failed to upload (file may exceed server upload limit).';
+                continue;
+            }
             $singleFile = [
                 'name'     => $files['name'][$i] ?? '',
                 'type'     => $files['type'][$i] ?? '',
                 'tmp_name' => $files['tmp_name'][$i] ?? '',
-                'error'    => $files['error'][$i] ?? UPLOAD_ERR_NO_FILE,
+                'error'    => $fileError,
                 'size'     => $files['size'][$i] ?? 0,
             ];
             $savedGal = validateAndSaveImageUpload($singleFile, UPLOAD_DIR, 'arzu_gal_' . $i);
             if ($savedGal !== null) {
                 $newUrls[] = UPLOAD_URL . $savedGal;
+            } else {
+                $error = $error ?: 'Invalid gallery image. Only JPG, PNG, WEBP, or GIF files are allowed (oversized files are auto-shrunk up to 50MB).';
             }
         }
     }
@@ -67,7 +83,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $featured = !empty($_POST['featured']) ? 1 : 0;
     $display_order = intval($_POST['display_order'] ?? 0);
 
-    if (empty($title) || empty($client_name)) {
+    if (!empty($error)) {
+        // Keep upload validation error
+    } elseif (empty($title) || empty($client_name)) {
         $error = 'Event Title and Client / Company Name are required.';
     } elseif (empty($cover_image)) {
         $error = 'Please upload a cover photo or provide a Cover Photo URL (or valid YouTube link for video).';
@@ -145,7 +163,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         <div>
           <label class="block text-xs uppercase tracking-wider text-slate-700 font-bold mb-1.5">Client Logo URL</label>
-          <input type="url" name="client_logo" value="<?= htmlspecialchars($_POST['client_logo'] ?? '') ?>" placeholder="https://... or /uploads/brands/..." class="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-300 focus:border-amber-600 focus:bg-white text-slate-900 text-sm">
+          <input type="text" name="client_logo" value="<?= htmlspecialchars($_POST['client_logo'] ?? '') ?>" placeholder="https://... or /uploads/brands/..." class="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-300 focus:border-amber-600 focus:bg-white text-slate-900 text-sm">
         </div>
       </div>
 

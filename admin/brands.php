@@ -3,6 +3,7 @@ $pageTitle = 'Corporate Clients & Partners';
 require_once __DIR__ . '/header.php';
 
 $msg = '';
+$error = '';
 $editBrand = null;
 
 if (isset($_GET['edit'])) {
@@ -21,15 +22,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
         $logo_url = sanitizeSafeUrl(strval($_POST['logo_url'] ?? ''));
         $category = trim($_POST['category'] ?? 'Corporate Client');
 
-        // Handle local file upload (verified raster image only, max 10MB, no SVG XSS)
-        if (isset($_FILES['logo_file']) && $_FILES['logo_file']['error'] === UPLOAD_ERR_OK) {
-            $savedName = validateAndSaveImageUpload($_FILES['logo_file'], UPLOAD_DIR . 'brands/', 'brand');
-            if ($savedName !== null) {
-                $logo_url = UPLOAD_URL . 'brands/' . $savedName;
+        // Handle local file upload (verified raster image only, auto-shrunk to <=2MB, no SVG XSS)
+        if (isset($_FILES['logo_file']) && ($_FILES['logo_file']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
+            if ($_FILES['logo_file']['error'] !== UPLOAD_ERR_OK) {
+                $error = 'Logo upload failed (file may exceed server upload limit).';
+            } else {
+                $savedName = validateAndSaveImageUpload($_FILES['logo_file'], UPLOAD_DIR . 'brands/', 'brand');
+                if ($savedName !== null) {
+                    $logo_url = UPLOAD_URL . 'brands/' . $savedName;
+                } else {
+                    $error = 'Invalid logo image. Only JPG, PNG, WEBP, or GIF files are allowed.';
+                }
             }
         }
 
-        if (!empty($brand_name)) {
+        if (empty($error) && empty($brand_name)) {
+            $error = 'Company / Brand Name is required.';
+        }
+
+        if (empty($error) && !empty($brand_name)) {
             if ($_POST['action'] === 'update' && $id > 0) {
                 if (empty($logo_url)) {
                     $stPrev = $pdo->prepare("SELECT logo_url FROM brands WHERE id = ?");
@@ -77,6 +88,13 @@ $brands = $pdo->query("SELECT * FROM brands ORDER BY display_order ASC, id ASC")
   </div>
 <?php endif; ?>
 
+<?php if ($error): ?>
+  <div class="mb-6 p-4 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs flex items-center gap-2">
+    <svg class="w-4 h-4 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+    <span><?= htmlspecialchars($error) ?></span>
+  </div>
+<?php endif; ?>
+
 <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
 
   <!-- Add / Edit Brand Form -->
@@ -108,8 +126,8 @@ $brands = $pdo->query("SELECT * FROM brands ORDER BY display_order ASC, id ASC")
       </div>
 
       <div>
-        <label class="block text-xs uppercase tracking-wider text-slate-700 font-bold mb-1">Upload Logo File (PNG / SVG / WEBP)</label>
-        <input type="file" name="logo_file" accept="image/*" class="w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-amber-600 file:text-white hover:file:bg-amber-700">
+        <label class="block text-xs uppercase tracking-wider text-slate-700 font-bold mb-1">Upload Logo File (JPG / PNG / WEBP / GIF)</label>
+        <input type="file" name="logo_file" accept="image/jpeg,image/png,image/webp,image/gif" class="w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-amber-600 file:text-white hover:file:bg-amber-700">
       </div>
 
       <div>

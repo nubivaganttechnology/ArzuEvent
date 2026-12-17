@@ -6,7 +6,7 @@ const API_BASE = isViteDevServer ? 'http://localhost:8000/api' : '/api';
 
 export async function fetchProjects(category = 'all', type = 'all') {
   try {
-    const url = new URL(`${API_BASE}/portfolio.php`);
+    const url = new URL(`${API_BASE}/portfolio.php`, window.location.origin);
     if (category && category !== 'all') url.searchParams.set('category', category);
     if (type && type !== 'all') url.searchParams.set('type', type);
 
