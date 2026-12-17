@@ -374,7 +374,7 @@ export default function QuoteModal({ isOpen, defaultCategory = '', onClose }) {
                     disabled={submitting}
                     className="flex-1 py-3 rounded-xl bg-gradient-to-r from-blue-600 to-sky-500 hover:from-blue-700 hover:to-sky-600 text-white font-bold text-xs uppercase tracking-widest transition-all shadow-lg flex items-center justify-center gap-2"
                   >
-                    <span>{submitting ? 'Checking...' : 'Check Availability & Prices'}</span>
+                    <span>{submitting ? 'Submitting...' : 'Book Now'}</span>
                     <ArrowUpRight className="w-4 h-4" />
                   </button>
                   <a

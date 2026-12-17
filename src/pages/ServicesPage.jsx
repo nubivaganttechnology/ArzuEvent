@@ -170,7 +170,7 @@ export default function ServicesPage({ onOpenQuote }) {
                 onClick={() => onOpenQuote(activeServiceObj ? activeServiceObj.quoteKey : '')}
                 className="w-full sm:w-auto px-7 py-3.5 rounded-xl bg-gradient-to-r from-blue-600 to-sky-500 hover:from-blue-700 hover:to-sky-600 text-white font-bold text-xs uppercase tracking-widest transition-all shadow-xl border border-sky-300/40 flex items-center justify-center gap-2"
               >
-                <span>Check Availability &amp; Pricing</span>
+                <span>Book Now</span>
                 <ArrowUpRight className="w-4 h-4" />
               </button>
             ) : (
@@ -178,7 +178,7 @@ export default function ServicesPage({ onOpenQuote }) {
                 to="/contact"
                 className="w-full sm:w-auto px-7 py-3.5 rounded-xl bg-gradient-to-r from-blue-600 to-sky-500 text-white font-bold text-xs uppercase tracking-widest flex items-center justify-center gap-2 border border-sky-300/40 shadow-xl"
               >
-                <span>Check Availability &amp; Pricing</span>
+                <span>Book Now</span>
                 <ArrowUpRight className="w-4 h-4" />
               </Link>
             )}
@@ -323,7 +323,7 @@ export default function ServicesPage({ onOpenQuote }) {
                         onClick={() => onOpenQuote(service.quoteKey || service.id)}
                         className="flex-1 py-3.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs uppercase tracking-wider transition-all shadow-md flex items-center justify-center gap-1.5"
                       >
-                        <span>Check Availability</span>
+                        <span>Book Now</span>
                         <ArrowUpRight className="w-4 h-4" />
                       </button>
                     ) : (
@@ -331,7 +331,7 @@ export default function ServicesPage({ onOpenQuote }) {
                         to={`/contact?service=${service.quoteKey || service.id}`}
                         className="flex-1 py-3.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs uppercase tracking-wider transition-all shadow-md flex items-center justify-center gap-1.5"
                       >
-                        <span>Check Availability</span>
+                        <span>Book Now</span>
                         <ArrowUpRight className="w-4 h-4" />
                       </Link>
                     )}
@@ -516,7 +516,7 @@ export default function ServicesPage({ onOpenQuote }) {
                           : 'bg-blue-50 hover:bg-blue-600 text-blue-800 hover:text-white border border-blue-200'
                       }`}
                     >
-                      <span>Check Availability &amp; Prices</span>
+                      <span>Book Now</span>
                       <ArrowUpRight className="w-4 h-4" />
                     </button>
                   ) : (
@@ -528,7 +528,7 @@ export default function ServicesPage({ onOpenQuote }) {
                           : 'bg-blue-50 hover:bg-blue-600 text-blue-800 hover:text-white border border-blue-200'
                       }`}
                     >
-                      <span>Check Availability &amp; Prices</span>
+                      <span>Book Now</span>
                       <ArrowUpRight className="w-4 h-4" />
                     </Link>
                   )}

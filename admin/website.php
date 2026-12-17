@@ -492,12 +492,19 @@ $about = $site['about_content'];
       <label class="block text-xs font-bold text-slate-700 mb-1">Google Maps Link</label>
       <input type="text" name="googleMapsUrl" value="<?= htmlspecialchars($company['googleMapsUrl']) ?>" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-xs">
     </div>
-    <div>
+    <div class="min-w-0">
       <label class="block text-xs font-bold text-slate-700 mb-1">Website Logo Path / Upload</label>
-      <div class="flex items-center gap-3">
-        <img src="<?= htmlspecialchars($company['logo']) ?>" alt="Current Logo" class="h-11 w-11 rounded-xl object-contain bg-slate-50 border border-slate-200 p-1 shrink-0">
-        <input type="text" name="logo" value="<?= htmlspecialchars($company['logo']) ?>" class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-xs">
-        <input type="file" name="logo_file" accept="image/jpeg,image/png,image/webp,image/gif" class="w-40 text-xs">
+      <div class="space-y-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <img
+            src="<?= htmlspecialchars($company['logo']) ?>"
+            alt="Current Logo"
+            style="height:44px;width:auto;max-width:110px;object-fit:contain;flex-shrink:0;"
+            class="rounded-xl bg-slate-50 border border-slate-200 p-1 shrink-0"
+          >
+          <input type="text" name="logo" value="<?= htmlspecialchars($company['logo']) ?>" class="flex-1 min-w-0 px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-xs">
+        </div>
+        <input type="file" name="logo_file" accept="image/jpeg,image/png,image/webp,image/gif" class="w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-amber-600 file:text-white hover:file:bg-amber-700">
       </div>
     </div>
   </div>

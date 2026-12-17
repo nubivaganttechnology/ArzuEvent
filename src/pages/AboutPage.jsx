@@ -101,7 +101,7 @@ export default function AboutPage({ onOpenQuote }) {
               className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-full bg-gradient-to-r from-blue-600 to-sky-500 hover:from-blue-700 hover:to-blue-600 text-white text-xs sm:text-sm font-bold uppercase tracking-wider shadow-lg shadow-blue-600/25 transition-all hover:-translate-y-0.5"
             >
               <CalendarHeart className="w-4 h-4" />
-              <span>Plan Your Celebration</span>
+              <span>Book Now</span>
             </button>
             <a
               href="#leadership"
@@ -646,7 +646,7 @@ export default function AboutPage({ onOpenQuote }) {
                     onClick={() => onOpenQuote?.()}
                     className="inline-flex items-center justify-center gap-1.5 px-4 py-3 rounded-xl bg-gradient-to-r from-blue-600 to-sky-500 hover:from-blue-700 hover:to-blue-600 text-white text-xs font-bold uppercase tracking-wider shadow-sm transition-all"
                   >
-                    <span>Get Quote</span>
+                    <span>Book Now</span>
                     <Sparkles className="w-3.5 h-3.5" />
                   </button>
                   <Link

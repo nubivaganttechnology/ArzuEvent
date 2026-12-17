@@ -142,7 +142,7 @@ export default function Navbar({ onOpenQuote }) {
             ))}
           </nav>
 
-          {/* Right Action CTA (Craftworld "Let's Talk ↗" metallic champagne CTA) */}
+          {/* Right Action CTA */}
           <div className="flex items-center gap-3 shrink-0">
             <a 
               href={`tel:${companyInfo.phone}`} 
@@ -157,7 +157,7 @@ export default function Navbar({ onOpenQuote }) {
                 onClick={() => onOpenQuote('')}
                 className="px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-sky-500 hover:from-blue-700 hover:to-sky-600 text-white font-bold text-[11px] sm:text-xs tracking-wider uppercase transition-all shadow-md hover:shadow-lg flex items-center gap-1 border border-blue-400/30 whitespace-nowrap"
               >
-                <span>Let’s Talk</span>
+                <span>Book Now</span>
                 <ArrowUpRight className="w-3.5 h-3.5" />
               </button>
             ) : (
@@ -165,7 +165,7 @@ export default function Navbar({ onOpenQuote }) {
                 to="/contact"
                 className="px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-sky-500 hover:from-blue-700 hover:to-sky-600 text-white font-bold text-[11px] sm:text-xs tracking-wider uppercase transition-all shadow-md flex items-center gap-1 whitespace-nowrap"
               >
-                <span>Let’s Talk</span>
+                <span>Book Now</span>
                 <ArrowUpRight className="w-3.5 h-3.5" />
               </Link>
             )}
@@ -240,7 +240,7 @@ export default function Navbar({ onOpenQuote }) {
                 }}
                 className="py-3 px-3 rounded-xl bg-gradient-to-r from-blue-600 to-sky-500 text-white text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-1 shadow-md"
               >
-                <span>Get Quote</span>
+                <span>Book Now</span>
                 <ArrowUpRight className="w-3.5 h-3.5" />
               </button>
             )}

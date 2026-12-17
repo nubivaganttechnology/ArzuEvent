@@ -33,7 +33,7 @@ export function BrandSealCard({ brand, compact = false }) {
             src={logo}
             alt={name}
             onError={() => setImgError(true)}
-            className="h-6 max-w-[110px] object-contain filter grayscale hover:grayscale-0 transition-all opacity-80 hover:opacity-100"
+            className="h-6 max-w-[110px] object-contain transition-transform duration-200 hover:scale-105"
           />
         ) : (
           <>
@@ -59,7 +59,7 @@ export function BrandSealCard({ brand, compact = false }) {
           src={logo}
           alt={name}
           onError={() => setImgError(true)}
-          className="max-h-9 max-w-[125px] object-contain filter grayscale group-hover:grayscale-0 transition-all opacity-85 group-hover:opacity-100"
+          className="max-h-9 max-w-[125px] object-contain transition-transform duration-200 group-hover:scale-105"
         />
       ) : (
         <div className="flex items-center gap-2 min-w-0">

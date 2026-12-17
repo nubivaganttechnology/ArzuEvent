@@ -118,24 +118,10 @@ export default function HomePage({ onOpenQuote }) {
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(14,13,12,0.72)_0%,rgba(14,13,12,0.45)_42%,rgba(14,13,12,0.08)_78%)] pointer-events-none z-[1]" />
 
         <div className="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center animate-fadeUp">
-          
-          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-gold-400/40 bg-black/50 backdrop-blur-md mb-4 sm:mb-6 shadow-xl">
-            <Sparkles className="w-3.5 h-3.5 text-gold-300" />
-            <span className="text-[11px] uppercase tracking-[0.3em] text-gold-200 font-bold">
-              {companyInfo.tagline}
-            </span>
-          </div>
 
-          <h1 className="font-serif text-3xl sm:text-6xl md:text-7xl font-bold tracking-tight text-white mb-4 sm:mb-6 leading-[1.12] drop-shadow-2xl">
-            {homeContent.heroTitlePrefix}{' '}
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-sky-200 via-blue-300 to-cyan-200 italic font-semibold">
-              {homeContent.heroTitleHighlight}
-            </span>
+          <h1 className="font-serif text-3xl sm:text-5xl md:text-6xl font-bold tracking-wider uppercase text-white mb-7 sm:mb-9 leading-[1.15] drop-shadow-2xl">
+            {companyInfo.tagline || 'WE CREATE. YOU CELEBRATE.'}
           </h1>
-
-          <p className="text-sm sm:text-lg text-slate-200 max-w-2xl mx-auto mb-7 sm:mb-10 leading-relaxed font-light drop-shadow-md">
-            {homeContent.heroSubtitle}
-          </p>
 
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
             {onOpenQuote ? (
@@ -143,7 +129,7 @@ export default function HomePage({ onOpenQuote }) {
                 onClick={() => onOpenQuote('')}
                 className="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-gradient-to-r from-blue-600 to-sky-500 hover:from-blue-700 hover:to-sky-600 text-white font-bold text-xs uppercase tracking-widest transition-all duration-300 shadow-xl shadow-blue-900/30 hover:scale-[1.02] flex items-center justify-center gap-2 border border-sky-300/40"
               >
-                <span>Let’s Talk</span>
+                <span>Book Now</span>
                 <ArrowUpRight className="w-4 h-4 text-white" />
               </button>
             ) : (
@@ -151,7 +137,7 @@ export default function HomePage({ onOpenQuote }) {
                 to="/contact"
                 className="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-gradient-to-r from-blue-600 to-sky-500 text-white font-bold text-xs uppercase tracking-widest flex items-center justify-center gap-2 border border-sky-300/40 shadow-xl"
               >
-                <span>Let’s Talk</span>
+                <span>Book Now</span>
                 <ArrowUpRight className="w-4 h-4" />
               </Link>
             )}
@@ -359,7 +345,7 @@ export default function HomePage({ onOpenQuote }) {
                       onClick={() => onOpenQuote(service.quoteKey || service.id)}
                       className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider px-3.5 py-1.5 rounded-xl bg-sky-50 hover:bg-blue-600 text-blue-800 hover:text-white border border-blue-200 transition-all"
                     >
-                      <span>Get Quote</span>
+                      <span>Book Now</span>
                       <ArrowUpRight className="w-3 h-3" />
                     </button>
                   )}
@@ -541,7 +527,7 @@ export default function HomePage({ onOpenQuote }) {
                         onClick={() => onOpenQuote(col.id === 'weddings' ? 'wedding' : col.id)}
                         className="w-full py-3 rounded-xl bg-gradient-to-r from-blue-600 to-sky-500 hover:from-blue-700 hover:to-sky-600 text-white font-bold text-xs uppercase tracking-widest transition-all shadow-md flex items-center justify-center gap-2"
                       >
-                        <span>{col.ctaLabel}</span>
+                        <span>Book Now</span>
                         <ArrowUpRight className="w-4 h-4" />
                       </button>
                     ) : (
@@ -549,7 +535,7 @@ export default function HomePage({ onOpenQuote }) {
                         to={`/contact?service=${col.id}`}
                         className="w-full py-3 rounded-xl bg-gradient-to-r from-blue-600 to-sky-500 hover:from-blue-700 hover:to-sky-600 text-white font-bold text-xs uppercase tracking-widest flex items-center justify-center gap-2 shadow-md"
                       >
-                        <span>{col.ctaLabel}</span>
+                        <span>Book Now</span>
                         <ArrowUpRight className="w-4 h-4" />
                       </Link>
                     )}

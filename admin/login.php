@@ -60,7 +60,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   <title><?= htmlspecialchars($companyName) ?> • Staff Portal Login</title>
   <link rel="icon" href="<?= htmlspecialchars($companyLogo) ?>">
   <link rel="apple-touch-icon" href="<?= htmlspecialchars($companyLogo) ?>">
-  <link rel="stylesheet" href="/assets/admin.css">
+  <link rel="stylesheet" href="/assets/admin.css?v=<?= @filemtime(dirname(__DIR__) . '/assets/admin.css') ?: '1' ?>">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">

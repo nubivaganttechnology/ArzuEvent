@@ -59,7 +59,7 @@ export default function ReadyCtaBanner({ onOpenQuote, eyebrow = 'Your Vision, En
               onClick={() => onOpenQuote('')}
               className="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-gradient-to-r from-blue-600 to-sky-500 hover:from-blue-700 hover:to-sky-600 text-white font-bold text-xs uppercase tracking-widest transition-all shadow-lg flex items-center justify-center gap-2"
             >
-              <span>Let’s Talk</span>
+              <span>Book Now</span>
               <ArrowUpRight className="w-4 h-4" />
             </button>
           ) : (
@@ -67,7 +67,7 @@ export default function ReadyCtaBanner({ onOpenQuote, eyebrow = 'Your Vision, En
               to="/contact"
               className="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-gradient-to-r from-blue-600 to-sky-500 hover:from-blue-700 hover:to-sky-600 text-white font-bold text-xs uppercase tracking-widest transition-all shadow-lg flex items-center justify-center gap-2"
             >
-              <span>Let’s Talk</span>
+              <span>Book Now</span>
               <ArrowUpRight className="w-4 h-4" />
             </Link>
           )}
