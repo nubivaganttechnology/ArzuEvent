@@ -86,7 +86,7 @@ export default function Navbar({ onOpenQuote }) {
                 <span className="font-serif text-sm sm:text-lg xl:text-xl font-extrabold tracking-wider text-charcoal-950 block leading-tight">
                   {companyInfo.name || 'ARZU EVENT'}
                 </span>
-                <span className="hidden sm:block text-[9px] uppercase tracking-[0.22em] text-gold-700 font-bold">
+                <span className="hidden sm:block text-[9px] uppercase tracking-[0.22em] text-gold-700 font-bold whitespace-nowrap">
                   {companyInfo.tagline}
                 </span>
               </div>

@@ -55,7 +55,7 @@ export default function Footer() {
                     className="h-14 w-auto max-w-[190px] object-contain" 
                   />
                   {companyInfo.tagline && (
-                    <span className="text-[9px] uppercase tracking-[0.25em] text-blue-700 font-bold block">
+                    <span className="text-[9px] uppercase tracking-[0.25em] text-blue-700 font-bold block whitespace-nowrap">
                       {companyInfo.tagline}
                     </span>
                   )}
@@ -81,7 +81,7 @@ export default function Footer() {
                     <span className="font-serif text-xl font-bold tracking-wider text-slate-900 block leading-tight">
                       {companyInfo.name || 'ARZU EVENT'}
                     </span>
-                    <span className="text-[9px] uppercase tracking-[0.25em] text-blue-700 font-bold block">
+                    <span className="text-[9px] uppercase tracking-[0.25em] text-blue-700 font-bold block whitespace-nowrap">
                       {companyInfo.tagline}
                     </span>
                   </div>

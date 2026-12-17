@@ -117,9 +117,9 @@ export default function HomePage({ onOpenQuote }) {
         <div className="absolute inset-0 bg-gradient-to-b from-black/35 via-transparent to-black/55 pointer-events-none z-[1]" />
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(14,13,12,0.72)_0%,rgba(14,13,12,0.45)_42%,rgba(14,13,12,0.08)_78%)] pointer-events-none z-[1]" />
 
-        <div className="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center animate-fadeUp">
+        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center animate-fadeUp">
 
-          <h1 className="font-serif text-3xl sm:text-5xl md:text-6xl font-bold tracking-wider uppercase text-white mb-7 sm:mb-9 leading-[1.15] drop-shadow-2xl">
+          <h1 className="font-serif text-[clamp(1.05rem,3.6vw,3.35rem)] font-bold tracking-wider uppercase text-white mb-7 sm:mb-9 leading-tight whitespace-nowrap drop-shadow-2xl">
             {companyInfo.tagline || 'WE CREATE. YOU CELEBRATE.'}
           </h1>
 
