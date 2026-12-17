@@ -44,7 +44,7 @@ if (strpos($lowerUri, '/uploads/') === 0) {
             exit('403 Forbidden');
         }
         header('Content-Type: ' . $uploadMimes[$ext]);
-        header('Cache-Control: public, max-age=86400');
+        header('Cache-Control: public, max-age=0, must-revalidate');
         readfile($filePath);
         exit();
     }

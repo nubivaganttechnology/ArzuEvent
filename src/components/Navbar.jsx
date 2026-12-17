@@ -8,7 +8,12 @@ export default function Navbar({ onOpenQuote }) {
   const [isOpen, setIsOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
   const [servicesDropdown, setServicesDropdown] = useState(false);
+  const [isWordmarkLogo, setIsWordmarkLogo] = useState(false);
   const location = useLocation();
+
+  useEffect(() => {
+    setIsWordmarkLogo(false);
+  }, [companyInfo.logo]);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -63,19 +68,37 @@ export default function Navbar({ onOpenQuote }) {
           <Link to="/" className="flex items-center gap-2.5 sm:gap-3 group shrink-0">
             <img 
               src={companyInfo.logo} 
-              alt={companyInfo.name} 
-              width="44"
-              height="44"
-              className="h-9 sm:h-11 w-auto object-contain mix-blend-multiply group-hover:scale-105 transition-transform duration-300" 
+              alt={companyInfo.name || 'ARZU EVENT'} 
+              onLoad={(e) => {
+                const img = e.currentTarget;
+                if (img.naturalWidth && img.naturalHeight) {
+                  setIsWordmarkLogo(img.naturalWidth > img.naturalHeight * 1.35);
+                }
+              }}
+              className={`${
+                isWordmarkLogo
+                  ? 'h-11 sm:h-12 w-auto max-w-[175px]'
+                  : 'h-10 sm:h-11 w-auto max-w-[140px] rounded-lg'
+              } object-contain group-hover:scale-105 transition-transform duration-300`} 
             />
-            <div>
-              <span className="font-serif text-sm sm:text-lg xl:text-xl font-extrabold tracking-wider text-charcoal-950 block leading-tight">
-                ARZU EVENT
-              </span>
-              <span className="hidden sm:block text-[9px] uppercase tracking-[0.22em] text-gold-700 font-bold">
-                {companyInfo.tagline}
-              </span>
-            </div>
+            {!isWordmarkLogo ? (
+              <div>
+                <span className="font-serif text-sm sm:text-lg xl:text-xl font-extrabold tracking-wider text-charcoal-950 block leading-tight">
+                  {companyInfo.name || 'ARZU EVENT'}
+                </span>
+                <span className="hidden sm:block text-[9px] uppercase tracking-[0.22em] text-gold-700 font-bold">
+                  {companyInfo.tagline}
+                </span>
+              </div>
+            ) : (
+              companyInfo.tagline && (
+                <div className="hidden xl:flex flex-col border-l border-champagne-300 pl-3">
+                  <span className="text-[9px] uppercase tracking-[0.24em] text-gold-700 font-bold whitespace-nowrap">
+                    {companyInfo.tagline}
+                  </span>
+                </div>
+              )
+            )}
           </Link>
 
           {/* Desktop Centered Navigation Pill Container (Event 4 U inspired structure + luxury palette) */}

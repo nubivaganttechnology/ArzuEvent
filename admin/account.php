@@ -1,6 +1,9 @@
 <?php
-$pageTitle = 'Account & Security';
-require_once __DIR__ . '/header.php';
+require_once __DIR__ . '/auth_check.php';
+require_once dirname(__DIR__) . '/api/config.php';
+require_once dirname(__DIR__) . '/api/db.php';
+
+$pdo = getDbConnection();
 
 $adminId = intval($_SESSION['admin_id'] ?? 0);
 $stmt = $pdo->prepare("SELECT id, username, full_name, email, role FROM admins WHERE id = ?");
@@ -68,6 +71,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
 }
+
+$pageTitle = 'Account & Security';
+require_once __DIR__ . '/header.php';
 ?>
 
 <div class="max-w-3xl mx-auto space-y-6">

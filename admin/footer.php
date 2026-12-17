@@ -17,11 +17,13 @@
     $phpUploadMax = function_exists('parseIniBytes') ? parseIniBytes((string)ini_get('upload_max_filesize')) : 0;
     $maxSingleFileBytes = $phpUploadMax > 0 ? min($phpUploadMax, 2097152) : 2097152;
     $maxTotalPostBytes = $phpPostMax > 0 ? $phpPostMax : 8388608;
+    $phpMaxFileUploads = max(1, intval(ini_get('max_file_uploads') ?: 20));
   ?>
   <script>
     (function () {
       var maxSingle = <?= (int)$maxSingleFileBytes ?>;
       var maxTotal = <?= (int)$maxTotalPostBytes ?>;
+      var maxFilesCount = <?= (int)$phpMaxFileUploads ?>;
       var safeTotalBudget = Math.max(1048576, Math.min(maxTotal - 524288, Math.floor(maxTotal * 0.88)));
 
       function fmtMb(bytes) {
@@ -119,6 +121,12 @@
             }
           }
 
+          if (allFiles.length > maxFilesCount) {
+            e.preventDefault();
+            alert('You selected ' + allFiles.length + ' files, which exceeds the server limit of ' + maxFilesCount + ' files per upload. Please upload up to ' + maxFilesCount + ' photos at a time.');
+            return;
+          }
+
           if (totalSize > safeTotalBudget) {
             needsShrink = true;
           }
@@ -134,7 +142,7 @@
             submitBtn.textContent = 'Optimizing & Uploading...';
           }
 
-          var perFileTarget = Math.min(maxSingle - 65536, Math.max(524288, Math.floor(safeTotalBudget / allFiles.length)));
+          var perFileTarget = Math.min(maxSingle - 65536, Math.max(131072, Math.floor(safeTotalBudget / allFiles.length)));
           var tasks = [];
 
           for (var k = 0; k < inputs.length; k++) {

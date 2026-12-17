@@ -1,6 +1,9 @@
 <?php
-$pageTitle = 'Edit Event Showcase';
-require_once __DIR__ . '/header.php';
+require_once __DIR__ . '/auth_check.php';
+require_once dirname(__DIR__) . '/api/config.php';
+require_once dirname(__DIR__) . '/api/db.php';
+
+$pdo = getDbConnection();
 
 $id = intval($_GET['id'] ?? 0);
 if (!$id) {
@@ -18,6 +21,7 @@ if (!$project) {
 
 $error = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    @set_time_limit(120);
     $title = trim($_POST['title'] ?? '');
     $category = trim($_POST['category'] ?? 'corporate');
     $type = trim($_POST['type'] ?? 'image');
@@ -106,6 +110,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $decodedServices = json_decode($project['services_delivered'] ?: '[]', true) ?: [];
 $decodedGallery = json_decode($project['gallery_images'] ?: '[]', true) ?: [];
+
+$pageTitle = 'Edit Event Showcase';
+require_once __DIR__ . '/header.php';
 ?>
 
 <div class="max-w-4xl mx-auto">

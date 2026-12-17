@@ -398,6 +398,130 @@ function validateAndSaveImageUpload(array $file, string $destDir, string $prefix
     return $filename;
 }
 
+/**
+ * Post-processes an uploaded logo saved in $targetPath:
+ * trims excessive uniform outer margin and turns solid white/cream background transparent.
+ */
+function optimizeSavedLogoImage(string $destDir, string $filename): string {
+    if (!extension_loaded('gd')) {
+        return $filename;
+    }
+    $path = rtrim($destDir, '/') . '/' . $filename;
+    if (!is_file($path)) {
+        return $filename;
+    }
+    $info = @getimagesize($path);
+    if (!$info || empty($info['mime'])) {
+        return $filename;
+    }
+    $mime = $info['mime'];
+    $img = null;
+    if ($mime === 'image/png') {
+        $img = @imagecreatefrompng($path);
+    } elseif ($mime === 'image/jpeg') {
+        $img = @imagecreatefromjpeg($path);
+    } elseif ($mime === 'image/webp' && function_exists('imagecreatefromwebp')) {
+        $img = @imagecreatefromwebp($path);
+    }
+    if (!$img) {
+        return $filename;
+    }
+
+    $w = imagesx($img);
+    $h = imagesy($img);
+    if ($w < 16 || $h < 16) {
+        unset($img);
+        return $filename;
+    }
+
+    // Sample top-left corner color to detect uniform light/solid backdrop
+    $cornerIdx = imagecolorat($img, 0, 0);
+    $c = imagecolorsforindex($img, $cornerIdx);
+    $bgAlpha = intval($c['alpha'] ?? 0);
+    $isNearWhiteBg = ($bgAlpha < 10) && ($c['red'] >= 225 && $c['green'] >= 220 && $c['blue'] >= 215);
+
+    // Find tight bounding box of non-background pixels
+    $minX = $w;
+    $minY = $h;
+    $maxX = -1;
+    $maxY = -1;
+    $step = max(1, (int)floor(max($w, $h) / 500));
+
+    for ($y = 0; $y < $h; $y += $step) {
+        for ($x = 0; $x < $w; $x += $step) {
+            $px = imagecolorsforindex($img, imagecolorat($img, $x, $y));
+            $a = intval($px['alpha'] ?? 0);
+            if ($a >= 120) {
+                continue;
+            }
+            $diff = abs($px['red'] - $c['red']) + abs($px['green'] - $c['green']) + abs($px['blue'] - $c['blue']);
+            if ($diff > 28 || ($bgAlpha >= 100 && $a < 100)) {
+                if ($x < $minX) $minX = $x;
+                if ($y < $minY) $minY = $y;
+                if ($x > $maxX) $maxX = $x;
+                if ($y > $maxY) $maxY = $y;
+            }
+        }
+    }
+
+    if ($maxX <= $minX || $maxY <= $minY) {
+        unset($img);
+        return $filename;
+    }
+
+    // Expand box slightly by step + 4% clean padding
+    $cropW = min($w, ($maxX - $minX) + $step * 2);
+    $cropH = min($h, ($maxY - $minY) + $step * 2);
+    $pad = (int)round(max($cropW, $cropH) * 0.04);
+    $srcX = max(0, $minX - $pad);
+    $srcY = max(0, $minY - $pad);
+    $srcW = min($w - $srcX, $cropW + $pad * 2);
+    $srcH = min($h - $srcY, $cropH + $pad * 2);
+
+    // Cap max dimension at 800px for crisp fast navbar/footer loading
+    $scale = min(1.0, 800 / max($srcW, $srcH));
+    $dstW = max(1, (int)round($srcW * $scale));
+    $dstH = max(1, (int)round($srcH * $scale));
+
+    $out = imagecreatetruecolor($dstW, $dstH);
+    if (!$out) {
+        unset($img);
+        return $filename;
+    }
+    imagealphablending($out, false);
+    imagesavealpha($out, true);
+    $transparent = imagecolorallocatealpha($out, 0, 0, 0, 127);
+    imagefilledrectangle($out, 0, 0, $dstW, $dstH, $transparent);
+    imagecopyresampled($out, $img, 0, 0, $srcX, $srcY, $dstW, $dstH, $srcW, $srcH);
+
+    // If original logo had a uniform near-white/cream solid background, make it transparent
+    if ($isNearWhiteBg) {
+        for ($y = 0; $y < $dstH; $y++) {
+            for ($x = 0; $x < $dstW; $x++) {
+                $px = imagecolorsforindex($out, imagecolorat($out, $x, $y));
+                $dist = abs($px['red'] - $c['red']) + abs($px['green'] - $c['green']) + abs($px['blue'] - $c['blue']);
+                if ($dist <= 24) {
+                    imagesetpixel($out, $x, $y, $transparent);
+                }
+            }
+        }
+    }
+
+    $baseName = pathinfo($filename, PATHINFO_FILENAME);
+    $newFilename = $baseName . '.png';
+    $newPath = rtrim($destDir, '/') . '/' . $newFilename;
+    if (@imagepng($out, $newPath, 9)) {
+        if ($newPath !== $path && is_file($path)) {
+            @unlink($path);
+        }
+        unset($out, $img);
+        return $newFilename;
+    }
+
+    unset($out, $img);
+    return $filename;
+}
+
 function getClientIp(): string {
     return (string)($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0');
 }

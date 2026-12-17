@@ -38,7 +38,7 @@ $companyName = !empty($adminCompany['name']) ? $adminCompany['name'] : 'ARZU EVE
         <div class="flex items-center gap-3">
           <a href="index.php" class="flex items-center gap-3">
             <?php if (!empty($companyLogo)): ?>
-              <img src="<?= htmlspecialchars($companyLogo) ?>" alt="<?= htmlspecialchars($companyName) ?>" width="36" height="36" style="width:36px;height:36px;object-fit:contain;flex-shrink:0;" class="w-9 h-9 rounded-xl object-contain bg-white border border-slate-200 p-0.5 shadow-sm">
+              <img src="<?= htmlspecialchars($companyLogo) ?>" alt="<?= htmlspecialchars($companyName) ?>" style="height:40px;width:auto;max-width:120px;object-fit:contain;flex-shrink:0;" class="h-10 w-auto max-w-[120px] rounded-xl object-contain bg-white border border-slate-200 p-0.5 shadow-sm">
             <?php else: ?>
               <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-amber-600 to-amber-500 text-white flex items-center justify-center font-serif font-bold text-base shadow-sm">
                 A

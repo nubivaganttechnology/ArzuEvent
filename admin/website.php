@@ -23,13 +23,16 @@ function loadSiteContentMap(PDO $pdo): array {
     return $data;
 }
 
-function handleAdminImageUpload(string $fieldName, string $fallbackUrl, string &$errOut): string {
+function handleAdminImageUpload(string $fieldName, string $fallbackUrl, string &$errOut, bool $isLogo = false): string {
     if (isset($_FILES[$fieldName]) && ($_FILES[$fieldName]['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
         if ($_FILES[$fieldName]['error'] !== UPLOAD_ERR_OK) {
             $errOut = $errOut ?: 'An uploaded image exceeded the server upload limit and was skipped.';
         } else {
             $saved = validateAndSaveImageUpload($_FILES[$fieldName], UPLOAD_DIR . 'cms/', 'cms');
             if ($saved !== null) {
+                if ($isLogo && function_exists('optimizeSavedLogoImage')) {
+                    $saved = optimizeSavedLogoImage(UPLOAD_DIR . 'cms/', $saved);
+                }
                 return UPLOAD_URL . 'cms/' . $saved;
             }
             $errOut = $errOut ?: 'One uploaded image could not be processed (only JPG, PNG, WEBP, GIF are allowed).';
@@ -46,7 +49,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['cms_section'])) {
     if ($section === 'company_info') {
         $citiesRaw = trim($_POST['presence_cities'] ?? '');
         $cities = array_values(array_filter(array_map('trim', explode(',', $citiesRaw))));
-        $logoUrl = handleAdminImageUpload('logo_file', $_POST['logo'] ?? $site['company_info']['logo'], $err);
+        $logoUrl = handleAdminImageUpload('logo_file', $_POST['logo'] ?? $site['company_info']['logo'], $err, true);
 
         $companyInfo = [
             'name' => trim($_POST['name'] ?? ''),
@@ -491,9 +494,10 @@ $about = $site['about_content'];
     </div>
     <div>
       <label class="block text-xs font-bold text-slate-700 mb-1">Website Logo Path / Upload</label>
-      <div class="flex gap-2">
+      <div class="flex items-center gap-3">
+        <img src="<?= htmlspecialchars($company['logo']) ?>" alt="Current Logo" class="h-11 w-11 rounded-xl object-contain bg-slate-50 border border-slate-200 p-1 shrink-0">
         <input type="text" name="logo" value="<?= htmlspecialchars($company['logo']) ?>" class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-xs">
-        <input type="file" name="logo_file" accept="image/*" class="w-40 text-xs">
+        <input type="file" name="logo_file" accept="image/jpeg,image/png,image/webp,image/gif" class="w-40 text-xs">
       </div>
     </div>
   </div>

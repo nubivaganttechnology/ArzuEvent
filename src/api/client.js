@@ -10,7 +10,7 @@ export async function fetchProjects(category = 'all', type = 'all') {
     if (category && category !== 'all') url.searchParams.set('category', category);
     if (type && type !== 'all') url.searchParams.set('type', type);
 
-    const res = await fetch(url.toString());
+    const res = await fetch(url.toString(), { cache: 'no-store' });
     if (!res.ok) throw new Error('Network error');
     const json = await res.json();
     if (json.success && Array.isArray(json.data) && json.data.length > 0) {
@@ -74,7 +74,7 @@ export async function fetchBrands() {
 
 export async function fetchSiteContent() {
   try {
-    const res = await fetch(`${API_BASE}/site_content.php`);
+    const res = await fetch(`${API_BASE}/site_content.php`, { cache: 'no-store' });
     if (!res.ok) throw new Error('Network error');
     const json = await res.json();
     if (json.success && json.data) {
@@ -82,6 +82,20 @@ export async function fetchSiteContent() {
     }
   } catch (err) {
     console.warn('PHP API offline for site_content, using local defaults:', err);
+  }
+  return null;
+}
+
+export async function fetchInquiryChallenge() {
+  try {
+    const res = await fetch(`${API_BASE}/inquiries.php?challenge=1`);
+    if (!res.ok) throw new Error('Network error');
+    const json = await res.json();
+    if (json && json.success && json.token && json.question) {
+      return { question: json.question, token: json.token };
+    }
+  } catch (err) {
+    console.warn('Unable to load inquiry security challenge:', err);
   }
   return null;
 }

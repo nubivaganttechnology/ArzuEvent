@@ -1,10 +1,15 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { MapPin, Phone, Mail, Clock, ChevronRight, Instagram, Facebook, Youtube, Linkedin } from 'lucide-react';
 import { useSiteData } from '../context/SiteDataContext';
 
 export default function Footer() {
   const { companyInfo, services, presenceCities } = useSiteData();
+  const [isWordmarkLogo, setIsWordmarkLogo] = useState(false);
+
+  useEffect(() => {
+    setIsWordmarkLogo(false);
+  }, [companyInfo.logo]);
 
   return (
     <footer className="bg-gradient-to-b from-blue-50 via-sky-50 to-blue-100/80 text-slate-700 border-t border-blue-200 pt-16 pb-10 relative overflow-hidden">
@@ -34,25 +39,54 @@ export default function Footer() {
           {/* Column 1: Brand & Bio */}
           <div className="space-y-4">
             <Link to="/" className="flex items-center gap-3">
-              <div className="bg-white p-1.5 rounded-xl border border-blue-200 shadow-sm">
-                <img 
-                  src={companyInfo.logo} 
-                  alt={companyInfo.name} 
-                  width="40"
-                  height="40"
-                  loading="lazy"
-                  decoding="async"
-                  className="h-10 w-auto object-contain" 
-                />
-              </div>
-              <div>
-                <span className="font-serif text-xl font-bold tracking-wider text-slate-900 block leading-tight">
-                  ARZU EVENT
-                </span>
-                <span className="text-[9px] uppercase tracking-[0.25em] text-blue-700 font-bold block">
-                  {companyInfo.tagline}
-                </span>
-              </div>
+              {isWordmarkLogo ? (
+                <div className="space-y-1">
+                  <img 
+                    src={companyInfo.logo} 
+                    alt={companyInfo.name || 'ARZU EVENT'} 
+                    loading="lazy"
+                    decoding="async"
+                    onLoad={(e) => {
+                      const img = e.currentTarget;
+                      if (img.naturalWidth && img.naturalHeight) {
+                        setIsWordmarkLogo(img.naturalWidth > img.naturalHeight * 1.35);
+                      }
+                    }}
+                    className="h-14 w-auto max-w-[190px] object-contain" 
+                  />
+                  {companyInfo.tagline && (
+                    <span className="text-[9px] uppercase tracking-[0.25em] text-blue-700 font-bold block">
+                      {companyInfo.tagline}
+                    </span>
+                  )}
+                </div>
+              ) : (
+                <>
+                  <div className="bg-white p-1 rounded-xl border border-blue-200 shadow-sm shrink-0">
+                    <img 
+                      src={companyInfo.logo} 
+                      alt={companyInfo.name || 'ARZU EVENT'} 
+                      loading="lazy"
+                      decoding="async"
+                      onLoad={(e) => {
+                        const img = e.currentTarget;
+                        if (img.naturalWidth && img.naturalHeight) {
+                          setIsWordmarkLogo(img.naturalWidth > img.naturalHeight * 1.35);
+                        }
+                      }}
+                      className="h-11 w-auto max-w-[160px] object-contain rounded-lg" 
+                    />
+                  </div>
+                  <div>
+                    <span className="font-serif text-xl font-bold tracking-wider text-slate-900 block leading-tight">
+                      {companyInfo.name || 'ARZU EVENT'}
+                    </span>
+                    <span className="text-[9px] uppercase tracking-[0.25em] text-blue-700 font-bold block">
+                      {companyInfo.tagline}
+                    </span>
+                  </div>
+                </>
+              )}
             </Link>
             <p className="text-slate-600 text-xs sm:text-sm leading-relaxed">
               {companyInfo.footerBio || 'Full-service luxury event architecture — delivering high-impact corporate summits, product reveals, and royal destination weddings across India.'}

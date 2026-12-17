@@ -22,6 +22,12 @@ function serveSeoSpaHtml(string $distHtmlPath, string $uri): void
             $companyData = json_decode($rawCompany, true);
             if (!empty($companyData['logo']) && is_string($companyData['logo'])) {
                 $companyLogo = $companyData['logo'];
+                if (strpos($companyLogo, '/uploads/') === 0 && strpos($companyLogo, '?') === false) {
+                    $logoDiskPath = __DIR__ . $companyLogo;
+                    if (is_file($logoDiskPath)) {
+                        $companyLogo .= '?v=' . filemtime($logoDiskPath);
+                    }
+                }
             }
         }
     } catch (Throwable $e) {
@@ -179,6 +185,7 @@ function serveSeoSpaHtml(string $distHtmlPath, string $uri): void
 
     http_response_code($meta['status']);
     header('Content-Type: text/html; charset=utf-8');
+    header('Cache-Control: no-cache, must-revalidate');
     echo $html;
     exit();
 }

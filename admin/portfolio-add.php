@@ -1,9 +1,13 @@
 <?php
-$pageTitle = 'Add Event Showcase';
-require_once __DIR__ . '/header.php';
+require_once __DIR__ . '/auth_check.php';
+require_once dirname(__DIR__) . '/api/config.php';
+require_once dirname(__DIR__) . '/api/db.php';
+
+$pdo = getDbConnection();
 
 $error = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    @set_time_limit(120);
     $title = trim($_POST['title'] ?? '');
     $category = trim($_POST['category'] ?? 'corporate');
     if (!in_array($category, ['corporate', 'wedding', 'social'], true)) {
@@ -102,6 +106,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit();
     }
 }
+
+$pageTitle = 'Add Event Showcase';
+require_once __DIR__ . '/header.php';
 ?>
 
 <div class="max-w-4xl mx-auto">

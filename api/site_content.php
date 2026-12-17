@@ -17,6 +17,13 @@ if ($method === 'GET') {
         }
     }
 
+    if (!empty($data['company_info']['logo']) && strpos($data['company_info']['logo'], '/uploads/') === 0 && strpos($data['company_info']['logo'], '?') === false) {
+        $logoDiskPath = dirname(__DIR__) . $data['company_info']['logo'];
+        if (is_file($logoDiskPath)) {
+            $data['company_info']['logo'] .= '?v=' . filemtime($logoDiskPath);
+        }
+    }
+
     $section = trim($_GET['section'] ?? '');
     if ($section !== '' && isset($data[$section])) {
         jsonResponse(['success' => true, 'section' => $section, 'data' => $data[$section]]);

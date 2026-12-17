@@ -15,6 +15,7 @@ $secretSettingKeys = [
     'admin_token',
     'authtoken',
     'razorpay_key_secret',
+    'inquiry_hmac_secret',
     'password',
     'secret',
 ];

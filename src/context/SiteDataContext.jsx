@@ -258,8 +258,21 @@ const DEFAULT_ABOUT_CONTENT = {
     'Every unforgettable celebration begins with an idea. Share your vision with us, and together we can transform it into an experience worth remembering.'
 };
 
+const getInitialLogo = () => {
+  if (typeof document !== 'undefined') {
+    const iconHref = document.head.querySelector('link[rel="icon"]')?.getAttribute('href');
+    if (iconHref && iconHref.trim() !== '') {
+      return iconHref.trim();
+    }
+  }
+  return COMPANY_INFO.logo;
+};
+
 const INITIAL_SITE_DATA = {
-  companyInfo: COMPANY_INFO,
+  companyInfo: {
+    ...COMPANY_INFO,
+    logo: getInitialLogo()
+  },
   presenceCities: PRESENCE_CITIES,
   homeContent: DEFAULT_HOME_CONTENT,
   services: SERVICES,

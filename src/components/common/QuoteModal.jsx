@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from 'react';
-import { X, ArrowUpRight, CheckCircle2, Sparkles, ShieldCheck, Clock, Compass, MessageCircle } from 'lucide-react';
-import { submitInquiry } from '../../api/client';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { X, ArrowUpRight, CheckCircle2, Sparkles, ShieldCheck, Clock, Compass, MessageCircle, RefreshCw } from 'lucide-react';
+import { submitInquiry, fetchInquiryChallenge } from '../../api/client';
 import { useSiteData } from '../../context/SiteDataContext';
 
 export default function QuoteModal({ isOpen, defaultCategory = '', onClose }) {
@@ -13,11 +13,34 @@ export default function QuoteModal({ isOpen, defaultCategory = '', onClose }) {
     eventDate: '',
     guestCount: '',
     venueCity: '',
-    message: ''
+    message: '',
+    website_hp: '',
+    challenge_answer: ''
   });
+  const [challenge, setChallenge] = useState({ question: '', token: '' });
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [submitError, setSubmitError] = useState('');
+  const openedAtRef = useRef(0);
+  const firstInputAtRef = useRef(0);
+  const touchedFieldsRef = useRef(new Set());
+
+  const loadChallenge = useCallback(async () => {
+    const ch = await fetchInquiryChallenge();
+    if (ch) {
+      setChallenge(ch);
+      setFormData((prev) => ({ ...prev, challenge_answer: '' }));
+    }
+  }, []);
+
+  useEffect(() => {
+    if (isOpen) {
+      openedAtRef.current = Date.now();
+      firstInputAtRef.current = 0;
+      touchedFieldsRef.current = new Set();
+      loadChallenge();
+    }
+  }, [isOpen, loadChallenge]);
 
   useEffect(() => {
     if (defaultCategory) {
@@ -28,16 +51,54 @@ export default function QuoteModal({ isOpen, defaultCategory = '', onClose }) {
   if (!isOpen) return null;
 
   const handleChange = (e) => {
-    setFormData((prev) => ({ ...prev, [e.target.name]: e.target.value }));
+    const { name, value } = e.target;
+    if (!firstInputAtRef.current) {
+      firstInputAtRef.current = Date.now();
+    }
+    if (name !== 'website_hp') {
+      touchedFieldsRef.current.add(name);
+    }
+    const nextValue = name === 'phone' ? value.replace(/\D/g, '').slice(0, 10) : value;
+    setFormData((prev) => ({ ...prev, [name]: nextValue }));
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    const trimmedName = formData.name.trim();
+    const phoneDigits = formData.phone.replace(/\D/g, '');
+    const nowMs = Date.now();
+    if (trimmedName.length < 2 || /\d/.test(trimmedName)) {
+      setSubmitError('Please enter a valid full name (letters only).');
+      return;
+    }
+    if (phoneDigits.length !== 10) {
+      setSubmitError('Contact number must be exactly 10 digits.');
+      return;
+    }
+    if (formData.message.trim() && /^\d+$/.test(formData.message.trim())) {
+      setSubmitError('Please describe your event requirements in words.');
+      return;
+    }
+    if (!challenge.token || !formData.challenge_answer.trim()) {
+      setSubmitError('Please answer the security check question.');
+      return;
+    }
+    if ((nowMs - openedAtRef.current) < 5000 || !firstInputAtRef.current || (nowMs - firstInputAtRef.current) < 1500) {
+      setSubmitError('Please take a few seconds to review your details before submitting.');
+      return;
+    }
+
     setSubmitting(true);
     setSubmitError('');
     try {
       const res = await submitInquiry({
         ...formData,
+        phone: phoneDigits,
+        challenge_token: challenge.token,
+        form_open_ms: openedAtRef.current,
+        first_input_ms: firstInputAtRef.current,
+        submit_ms: nowMs,
+        fields_touched: touchedFieldsRef.current.size,
         eventDate: formData.eventDate || 'Flexible / To be decided',
         guestCount: formData.guestCount || 'Discussed in briefing',
         budgetRange: 'Custom Proposal'
@@ -46,9 +107,11 @@ export default function QuoteModal({ isOpen, defaultCategory = '', onClose }) {
         setSubmitted(true);
       } else {
         setSubmitError(res?.message || 'Could not submit inquiry. Please check details or WhatsApp us.');
+        loadChallenge();
       }
     } catch (err) {
       setSubmitError('Unable to reach server. Please WhatsApp or call us directly.');
+      loadChallenge();
     }
     setSubmitting(false);
   };
@@ -63,7 +126,9 @@ export default function QuoteModal({ isOpen, defaultCategory = '', onClose }) {
       eventDate: '',
       guestCount: '',
       venueCity: '',
-      message: ''
+      message: '',
+      website_hp: '',
+      challenge_answer: ''
     });
     onClose();
   };
@@ -157,15 +222,18 @@ export default function QuoteModal({ isOpen, defaultCategory = '', onClose }) {
                   </div>
                   <div>
                     <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-300 mb-1">
-                      Contact Number *
+                      Contact Number (10 Digits) *
                     </label>
                     <input
                       type="tel"
                       name="phone"
+                      inputMode="numeric"
+                      maxLength={10}
+                      pattern="[0-9]{10}"
                       required
                       value={formData.phone}
                       onChange={handleChange}
-                      placeholder="+91 70633 76801"
+                      placeholder="e.g. 9830012345"
                       className="w-full px-3.5 py-2.5 rounded-xl bg-charcoal-900 border border-slate-700/80 focus:border-gold-400 focus:outline-none text-white text-base sm:text-sm placeholder:text-slate-500 transition-colors"
                     />
                   </div>
@@ -250,6 +318,47 @@ export default function QuoteModal({ isOpen, defaultCategory = '', onClose }) {
                     onChange={handleChange}
                     placeholder="Share venue ideas, celebration theme, or key requirements..."
                     className="w-full px-3.5 py-2.5 rounded-xl bg-charcoal-900 border border-slate-700/80 focus:border-gold-400 focus:outline-none text-white text-base sm:text-sm resize-none placeholder:text-slate-500 transition-colors"
+                  />
+                </div>
+
+                {/* Hidden anti-bot honeypot */}
+                <div aria-hidden="true" style={{ position: 'absolute', left: '-9999px', width: 0, height: 0, overflow: 'hidden' }}>
+                  <label htmlFor="quote-website-hp">Website</label>
+                  <input
+                    id="quote-website-hp"
+                    type="text"
+                    name="website_hp"
+                    tabIndex={-1}
+                    autoComplete="off"
+                    value={formData.website_hp}
+                    onChange={handleChange}
+                  />
+                </div>
+
+                {/* Lightweight human verification */}
+                <div className="p-3 rounded-xl bg-charcoal-900 border border-slate-700/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                  <div className="flex items-center gap-2 text-xs font-semibold text-gold-200">
+                    <ShieldCheck className="w-4 h-4 text-gold-400 shrink-0" />
+                    <span>Security Check *: {challenge.question || 'Loading...'}</span>
+                    <button
+                      type="button"
+                      onClick={loadChallenge}
+                      aria-label="Refresh security question"
+                      className="p-1 rounded-lg hover:bg-white/10 text-gold-300 transition"
+                    >
+                      <RefreshCw className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
+                    name="challenge_answer"
+                    required
+                    value={formData.challenge_answer}
+                    onChange={handleChange}
+                    placeholder="Answer"
+                    className="w-full sm:w-28 px-3 py-2 rounded-lg bg-charcoal-950 border border-slate-700 focus:border-gold-400 focus:outline-none text-white text-sm font-semibold"
                   />
                 </div>
 
